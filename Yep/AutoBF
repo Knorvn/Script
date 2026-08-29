@@ -1,0 +1,646 @@
+-- =========================================
+-- Multi-Script Hub - Knorvn (Created for DuyXD) 🤖⚡
+-- =========================================
+
+local CoreGui = game:GetService("CoreGui")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local Players = game:GetService("Players")
+
+local LocalPlayer = Players.LocalPlayer
+
+-- Dọn dẹp GUI cũ nếu đang chạy 🧹
+if CoreGui:FindFirstChild("KnorvnBlackFlashGui") then
+    CoreGui.KnorvnBlackFlashGui:Destroy()
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "KnorvnBlackFlashGui"
+ScreenGui.ResetOnSpawn = false
+
+local hui = (gethui and gethui()) or CoreGui
+ScreenGui.Parent = hui
+
+-- Nút K (Hình tròn, Bật/Tắt GUI, Kéo thả Mobile) 🔘
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Name = "ToggleButton"
+ToggleBtn.Size = UDim2.new(0, 42, 0, 42)
+ToggleBtn.Position = UDim2.new(0.05, 0, 0.2, 0)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+ToggleBtn.BorderColor3 = Color3.fromRGB(60, 60, 60)
+ToggleBtn.BorderSizePixel = 0
+ToggleBtn.Text = "K"
+ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleBtn.TextSize = 20
+ToggleBtn.Font = Enum.Font.SourceSansBold
+ToggleBtn.Active = true
+ToggleBtn.Parent = ScreenGui
+
+local UICornerCircle = Instance.new("UICorner")
+UICornerCircle.CornerRadius = UDim.new(1, 0)
+UICornerCircle.Parent = ToggleBtn
+
+-- Main Frame (Thiết kế chuẩn Knor script) 📱
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 230, 0, 180)
+MainFrame.Position = UDim2.new(0.5, -115, 0.5, -90)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+MainFrame.BorderColor3 = Color3.fromRGB(40, 40, 40)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Parent = ScreenGui
+
+local UICornerMain = Instance.new("UICorner")
+UICornerMain.CornerRadius = UDim.new(0, 10)
+UICornerMain.Parent = MainFrame
+
+-- Title Bar 🏷️
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 30)
+Title.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+Title.BorderSizePixel = 0
+Title.Text = "Auto Black Flash - Knorvn"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 12
+Title.Font = Enum.Font.SourceSansBold
+Title.Parent = MainFrame
+
+local UICornerTitle = Instance.new("UICorner")
+UICornerTitle.CornerRadius = UDim.new(0, 10)
+UICornerTitle.Parent = Title
+
+-- Content Container 📜
+local Scroll = Instance.new("ScrollingFrame")
+Scroll.Size = UDim2.new(1, -12, 1, -38)
+Scroll.Position = UDim2.new(0, 6, 0, 34)
+Scroll.BackgroundTransparency = 1
+Scroll.BorderSizePixel = 0
+Scroll.ScrollBarThickness = 2
+Scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+Scroll.Parent = MainFrame
+
+local UIList = Instance.new("UIListLayout")
+UIList.Parent = Scroll
+UIList.Padding = UDim.new(0, 6)
+
+UIList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    Scroll.CanvasSize = UDim2.new(0, 0, 0, UIList.AbsoluteContentSize.Y)
+end)
+
+-- Function Kéo Thả Mobile chuẩn Knor 🖐️
+local function makeDraggable(gui)
+    local dragging, dragInput, dragStart, startPos
+
+    gui.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = gui.Position
+
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+
+    gui.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - dragStart
+            gui.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        end
+    end)
+end
+
+makeDraggable(MainFrame)
+makeDraggable(ToggleBtn)
+
+ToggleBtn.MouseButton1Click:Connect(function()
+    MainFrame.Visible = not MainFrame.Visible
+end)
+
+local function createToggle(name, callback)
+    local Frame = Instance.new("Frame")
+    Frame.Size = UDim2.new(1, 0, 0, 36)
+    Frame.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+    Frame.BorderSizePixel = 0
+    Frame.Parent = Scroll
+
+    local UICorner = Instance.new("UICorner")
+    UICorner.CornerRadius = UDim.new(0, 6)
+    UICorner.Parent = Frame
+
+    local Label = Instance.new("TextLabel")
+    Label.Size = UDim2.new(0.65, 0, 1, 0)
+    Label.Position = UDim2.new(0, 8, 0, 0)
+    Label.Text = name
+    Label.TextColor3 = Color3.fromRGB(220, 220, 220)
+    Label.TextSize = 11
+    Label.Font = Enum.Font.SourceSans
+    Label.TextXAlignment = Enum.TextXAlignment.Left
+    Label.BackgroundTransparency = 1
+    Label.Parent = Frame
+
+    local Button = Instance.new("TextButton")
+    Button.Size = UDim2.new(0, 40, 0, 20)
+    Button.Position = UDim2.new(1, -45, 0.5, -10)
+    Button.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    Button.Text = "OFF"
+    Button.TextColor3 = Color3.fromRGB(180, 180, 180)
+    Button.TextSize = 10
+    Button.Font = Enum.Font.SourceSansBold
+    Button.Parent = Frame
+
+    local BtnCorner = Instance.new("UICorner")
+    BtnCorner.CornerRadius = UDim.new(0, 5)
+    BtnCorner.Parent = Button
+
+    local toggled = false
+    Button.MouseButton1Click:Connect(function()
+        toggled = not toggled
+        if toggled then
+            Button.BackgroundColor3 = Color3.fromRGB(0, 180, 100)
+            Button.TextColor3 = Color3.fromRGB(255, 255, 255)
+            Button.Text = "ON"
+        else
+            Button.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+            Button.TextColor3 = Color3.fromRGB(180, 180, 180)
+            Button.Text = "OFF"
+        end
+        pcall(callback, toggled)
+    end)
+end
+
+-- =========================================
+-- LOGIC REMOTES & CORE UTILS
+-- =========================================
+
+local function getRemote(...)
+    local path = { ... }
+    local ok, remote = pcall(function()
+        local node = ReplicatedStorage
+        for _, child in ipairs(path) do
+            node = node:WaitForChild(child, 5)
+        end
+        return node
+    end)
+    return ok and remote or nil
+end
+
+-- Remotes cho Itadori / Divergent Fist
+local targetRemote = getRemote("Knit", "Knit", "Services", "DivergentFistService", "RE", "Activated")
+local returnSkillRemote = getRemote("Knit", "Knit", "Services", "ItadoriService", "RE", "RightActivated")
+
+-- Remotes cho Todo Black Flash
+local PebbleThrowRemote = getRemote("Knit","Knit","Services","PebbleThrowService","RE","Activated")
+local TodoRightActivated = getRemote("Knit","Knit","Services","TodoService","RE","RightActivated")
+local BruteForceRemote = getRemote("Knit","Knit","Services","BruteForceService","RE","Activated")
+
+local function getHRP()
+    local char = LocalPlayer.Character
+    return char and char:FindFirstChild("HumanoidRootPart")
+end
+
+local function isAliveModel(model)
+    local myChar = LocalPlayer.Character
+    if model == myChar then return false end
+    local root = model:FindFirstChild("HumanoidRootPart")
+    local humanoid = model:FindFirstChild("Humanoid")
+    return root and humanoid and humanoid.Health > 0
+end
+
+local function findNearestTarget()
+    local hrp = getHRP()
+    if not hrp then return nil end
+
+    local nearest = nil
+    local bestDist = math.huge
+
+    local function checkModel(model)
+        if not isAliveModel(model) then return end
+        local root = model:FindFirstChild("HumanoidRootPart")
+        local dist = (hrp.Position - root.Position).Magnitude
+        if dist < bestDist then
+            bestDist = dist
+            nearest = model
+        end
+    end
+
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character then
+            checkModel(player.Character)
+        end
+    end
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("Model") then checkModel(obj) end
+    end
+
+    return nearest
+end
+
+-- =========================================
+-- STATE CONTROL
+-- =========================================
+
+local AutoBF_V1_Enabled = false
+local AutoBF_V2_Enabled = false
+local TodoBF_Enabled    = false
+
+-- =========================================
+-- LOGIC TODO BLACK FLASH
+-- =========================================
+
+local TODO_CONFIG = {
+    Delay_AfterPebble = 1,
+    Delay_AfterRight  = 0,
+    Delay_AfterBrute1 = 0.60,
+}
+
+local isTodoComboRunning = false
+
+local function getMovesetItem(name)
+    local char = LocalPlayer.Character
+    if not char then return nil end
+    local moveset = char:FindFirstChild("Moveset")
+    if not moveset then return nil end
+    return moveset:FindFirstChild(name)
+end
+
+local function runTodoCombo()
+    if isTodoComboRunning then return end
+    isTodoComboRunning = true
+
+    task.delay(TODO_CONFIG.Delay_AfterPebble, function()
+        if not TodoBF_Enabled then isTodoComboRunning = false return end
+        if TodoRightActivated then
+            pcall(function() TodoRightActivated:FireServer() end)
+        end
+
+        task.delay(TODO_CONFIG.Delay_AfterRight, function()
+            if not TodoBF_Enabled then isTodoComboRunning = false return end
+            local bruteArg = getMovesetItem("Brute Force")
+            if bruteArg and BruteForceRemote then
+                pcall(function() BruteForceRemote:FireServer(bruteArg) end)
+            end
+
+            task.delay(TODO_CONFIG.Delay_AfterBrute1, function()
+                if not TodoBF_Enabled then isTodoComboRunning = false return end
+                local bruteArg2 = getMovesetItem("Brute Force")
+                if bruteArg2 and BruteForceRemote then
+                    pcall(function() BruteForceRemote:FireServer(bruteArg2) end)
+                end
+
+                task.defer(function() isTodoComboRunning = false end)
+            end)
+        end)
+    end)
+end
+
+-- =========================================
+-- LOGIC V1 & V2 (ITADORI BLACK FLASH)
+-- =========================================
+
+local CONFIG_V1 = { BehindOffset = 6.5, FireDelay = 0.31, WarpDelay = 0.1 }
+local isCoolingV1 = false
+
+local function curvedDashBehindV1(targetRoot, duration, customOffset)
+    local char = LocalPlayer.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hrp or not hum or not targetRoot then return end
+
+    hum.AutoRotate = false
+    local startTime = tick()
+    local startPos = hrp.Position 
+    local offsetDistance = customOffset or CONFIG_V1.BehindOffset
+
+    local conn
+    conn = RunService.RenderStepped:Connect(function()
+        if not targetRoot or not targetRoot.Parent then
+            hum.AutoRotate = true
+            conn:Disconnect()
+            return
+        end
+
+        local elapsed = tick() - startTime
+        local alpha = math.clamp(elapsed / duration, 0, 1)
+
+        if alpha >= 1 then
+            hum.AutoRotate = true
+            conn:Disconnect()
+            return
+        end
+
+        local smoothAlpha = 1 - (1 - alpha)^3
+        local enemyCF = targetRoot.CFrame
+        local enemyPos = enemyCF.Position
+        local behindPos = enemyPos - (enemyCF.LookVector * offsetDistance)
+        local basePos = startPos:Lerp(behindPos, smoothAlpha)
+        local curve = enemyCF.RightVector * math.sin(smoothAlpha * math.pi) * offsetDistance
+        local finalPos = basePos + curve
+
+        hrp.CFrame = CFrame.lookAt(finalPos, enemyPos)
+    end)
+end
+
+local CONFIG_V2 = {
+    BehindOffset           = 5.5,
+    AlreadyBehindTolerance = 3.5,
+    FireDelay              = 0.37,
+    DashSpeed              = 79,
+    ArcSegments            = 5,
+    SideWidth              = 0.65,
+    TrailLifetime          = 0.35,
+    DashAnimLeft           = "rbxassetid://117223862448096",
+    DashAnimRight          = "rbxassetid://75203303352791",
+    AttackAnimId           = "rbxassetid://100962226150441",
+    FacingDotThreshold     = -0.6,
+    RetryDelay             = 0.04,
+    RetryFire              = true,
+}
+
+local cachedAnims = {}
+
+local function getAnimator()
+    local char = LocalPlayer.Character
+    if not char then return nil end
+    local humanoid = char:FindFirstChildOfClass("Humanoid")
+    return humanoid and humanoid:FindFirstChildOfClass("Animator")
+end
+
+local function isTargetFacingAway(targetRoot)
+    local hrp = getHRP()
+    if not hrp or not targetRoot or not targetRoot.Parent then return false end
+    local toPlayer = (hrp.Position - targetRoot.Position)
+    if toPlayer.Magnitude < 0.01 then return false end
+    local dot = targetRoot.CFrame.LookVector:Dot(toPlayer.Unit)
+    return dot < CONFIG_V2.FacingDotThreshold
+end
+
+local function createTrail(rootPart)
+    local a0 = Instance.new("Attachment", rootPart)
+    local a1 = Instance.new("Attachment", rootPart)
+    a1.Position = Vector3.new(0, 2, 0)
+
+    local trail        = Instance.new("Trail", rootPart)
+    trail.Attachment0  = a0
+    trail.Attachment1  = a1
+    trail.Color        = ColorSequence.new(Color3.fromRGB(255, 255, 255))
+    trail.Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 0.4),
+        NumberSequenceKeypoint.new(1, 1),
+    })
+    trail.Lifetime   = CONFIG_V2.TrailLifetime
+    trail.MinLength  = 0
+    trail.FaceCamera = true
+
+    task.delay(CONFIG_V2.TrailLifetime + 0.1, function()
+        trail:Destroy(); a0:Destroy(); a1:Destroy()
+    end)
+end
+
+local function playDashAnimation(direction, duration)
+    local animator = getAnimator()
+    if not animator then return nil end
+    local animId = (direction == "Left") and CONFIG_V2.DashAnimLeft or CONFIG_V2.DashAnimRight
+
+    if not cachedAnims[direction] then
+        local anim = Instance.new("Animation")
+        anim.AnimationId = animId
+        anim.Name = "DivergentFistDashAnim_" .. direction
+        cachedAnims[direction] = anim
+    end
+
+    local track = animator:LoadAnimation(cachedAnims[direction])
+    track.Priority = Enum.AnimationPriority.Action
+    track:Play()
+
+    task.delay(duration + 0.05, function()
+        if track and track.IsPlaying then track:Stop(0.15) end
+    end)
+    return track
+end
+
+local function playAttackAnimation()
+    local animator = getAnimator()
+    if not animator then return end
+
+    if not cachedAnims["Attack"] then
+        local anim = Instance.new("Animation")
+        anim.AnimationId = CONFIG_V2.AttackAnimId
+        anim.Name = "DivergentFistAttackAnim"
+        cachedAnims["Attack"] = anim
+    end
+
+    local track = animator:LoadAnimation(cachedAnims["Attack"])
+    track.Priority = Enum.AnimationPriority.Action
+    track:Play()
+
+    task.delay(1.113, function()
+        if track.IsPlaying then track:Stop() end
+    end)
+end
+
+local function performCurvedDashV2(targetRoot)
+    local hrp = getHRP()
+    if not hrp then return end
+
+    local myPos   = hrp.Position
+    local destPos = (targetRoot.CFrame * CFrame.new(0, 0, CONFIG_V2.BehindOffset)).Position
+
+    if (myPos - destPos).Magnitude < CONFIG_V2.AlreadyBehindTolerance then
+        playAttackAnimation()
+        return
+    end
+
+    local dist = (destPos - myPos).Magnitude
+    if dist < 0.5 then return end
+
+    local dir  = (destPos - myPos).Unit
+    local side = dir:Cross(Vector3.new(0, 1, 0)).Unit
+
+    local isLeft = math.random(1, 2) == 2
+    if isLeft then side = -side end
+    local dashDirection = isLeft and "Left" or "Right"
+
+    local arcDef = {
+        { 0.10, CONFIG_V2.SideWidth * 0.50 },
+        { 0.30, CONFIG_V2.SideWidth * 0.80 },
+        { 0.55, CONFIG_V2.SideWidth * 0.70 },
+        { 0.75, CONFIG_V2.SideWidth * 0.40 },
+        { 1.00, 0                        },
+    }
+
+    local waypoints = {}
+    for i = 1, math.min(CONFIG_V2.ArcSegments, #arcDef) do
+        table.insert(waypoints, myPos + (dir * dist * arcDef[i][1]) + (side * dist * arcDef[i][2]))
+    end
+
+    local totalTime = math.max(dist / CONFIG_V2.DashSpeed, 0.08)
+    local segTime   = totalTime / #waypoints
+
+    createTrail(hrp)
+    local dashTrack = playDashAnimation(dashDirection, totalTime)
+
+    for i, wp in ipairs(waypoints) do
+        local lookDir = (i < #waypoints)
+            and (waypoints[i + 1] - wp).Unit
+            or  (targetRoot.Position - wp).Unit
+
+        TweenService:Create(hrp,
+            TweenInfo.new(segTime, Enum.EasingStyle.Linear),
+            { CFrame = CFrame.new(wp, wp + lookDir) }
+        ):Play()
+        task.wait(segTime)
+    end
+
+    hrp.CFrame = CFrame.lookAt(destPos, targetRoot.Position)
+
+    if dashTrack and dashTrack.IsPlaying then dashTrack:Stop(0.1) end
+    playAttackAnimation()
+end
+
+-- =========================================
+-- MAIN HOOKMETAMETHOD
+-- =========================================
+
+local isCoolingV2  = false
+local isRetryingV2 = false
+
+local oldNamecall
+oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+    local method = getnamecallmethod()
+
+    -- 1. HOOK TODO BLACK FLASH (PebbleThrow)
+    if method == "FireServer" and PebbleThrowRemote and self == PebbleThrowRemote then
+        local result = oldNamecall(self, ...)
+        if TodoBF_Enabled then
+            task.spawn(runTodoCombo)
+        end
+        return result
+    end
+
+    -- 2. HOOK ITADORI BLACK FLASH (DivergentFist)
+    if method == "FireServer" and targetRemote and self == targetRemote then
+        -- HANDLE LOGIC V2
+        if AutoBF_V2_Enabled then
+            if isRetryingV2 then return oldNamecall(self, ...) end
+            if isCoolingV2 then return oldNamecall(self, ...) end
+            isCoolingV2 = true
+
+            local result     = oldNamecall(self, ...)
+            local args       = { ... }
+            local target     = findNearestTarget()
+            local targetRoot = target and target:FindFirstChild("HumanoidRootPart")
+
+            task.delay(CONFIG_V2.FireDelay, function()
+                if targetRoot and targetRoot.Parent and not isTargetFacingAway(targetRoot) then
+                    if returnSkillRemote then
+                        pcall(function() returnSkillRemote:FireServer() end)
+                    end
+
+                    task.spawn(function()
+                        task.wait(CONFIG_V2.RetryDelay)
+                        if not targetRoot.Parent or not isAliveModel(targetRoot.Parent) then
+                            task.defer(function() isCoolingV2 = false end)
+                            return
+                        end
+
+                        performCurvedDashV2(targetRoot)
+
+                        if isTargetFacingAway(targetRoot) and CONFIG_V2.RetryFire then
+                            isRetryingV2 = true
+                            pcall(function() targetRemote:FireServer(table.unpack(args)) end)
+                            task.wait(CONFIG_V2.FireDelay)
+                            pcall(function() targetRemote:FireServer(table.unpack(args)) end)
+                            isRetryingV2 = false
+                        end
+                        task.defer(function() isCoolingV2 = false end)
+                    end)
+                else
+                    pcall(function() targetRemote:FireServer(table.unpack(args)) end)
+                    task.defer(function() isCoolingV2 = false end)
+                end
+            end)
+
+            task.spawn(function()
+                if targetRoot and targetRoot.Parent then
+                    performCurvedDashV2(targetRoot)
+                end
+            end)
+
+            return result
+        end
+
+        -- HANDLE LOGIC V1
+        if AutoBF_V1_Enabled then
+            if isCoolingV1 then return oldNamecall(self, ...) end
+            isCoolingV1 = true
+            local args = {...}
+            local result = oldNamecall(self, ...)
+
+            task.delay(CONFIG_V1.FireDelay, function()
+                pcall(function() targetRemote:FireServer(table.unpack(args)) end)
+                isCoolingV1 = false
+            end)
+
+            task.delay(CONFIG_V1.WarpDelay, function()
+                local target = findNearestTarget()
+                if not target then return end
+                local targetRoot = target:FindFirstChild("HumanoidRootPart")
+                if not targetRoot then return end
+
+                local myHrp = getHRP()
+                local chosenOffset = CONFIG_V1.BehindOffset
+
+                if myHrp then
+                    local enemyLook = targetRoot.CFrame.LookVector
+                    local myLook = myHrp.CFrame.LookVector
+                    local dotProduct = enemyLook:Dot(myLook)
+
+                    if dotProduct > 0.5 then return end
+                    if math.abs(dotProduct) <= 0.5 then
+                        chosenOffset = CONFIG_V1.BehindOffset * 0.5
+                    end
+                end
+
+                curvedDashBehindV1(targetRoot, CONFIG_V1.FireDelay, chosenOffset)
+            end)
+
+            return result
+        end
+    end
+
+    return oldNamecall(self, ...)
+end)
+
+-- =========================================
+-- CREATE TOGGLES IN GUI
+-- =========================================
+
+-- 1. Auto Black Flash (v1)
+createToggle("Auto Black Flash (v1)", function(state)
+    AutoBF_V1_Enabled = state
+end)
+
+-- 2. Auto Black Flash v2
+createToggle("Auto Black Flash v2", function(state)
+    AutoBF_V2_Enabled = state
+end)
+
+-- 3. Auto Todo Black Flash
+createToggle("Auto Todo Black Flash", function(state)
+    TodoBF_Enabled = state
+end)
