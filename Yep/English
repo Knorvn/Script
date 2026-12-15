@@ -1,0 +1,1284 @@
+local Library = loadstring(game:HttpGet("https://pastefy.app/5rf8K5Jq/raw"))()
+
+local Window = Library:CreateWindow({
+	Name = "KnorDev - 99 Night in the forest",
+	Image = "",
+	ToggleImage = ""
+})
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TextChatService = game:GetService("TextChatService")
+
+local lp = Players.LocalPlayer
+local remotes = ReplicatedStorage:FindFirstChild("RemoteEvents")
+
+local function sendChatMessage(msg)
+	pcall(function()
+		if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
+			local channels = TextChatService:FindFirstChild("TextChannels")
+			local general = channels and (channels:FindFirstChild("RBXGeneral") or channels:FindFirstChildWhichIsA("TextChannel"))
+			if general then
+				general:SendAsync(msg)
+				return
+			end
+		end
+		local chatEvents = ReplicatedStorage:FindFirstChild("DefaultChatSystemChatEvents")
+		local sayReq = chatEvents and chatEvents:FindFirstChild("SayMessageRequest")
+		if sayReq then
+			sayReq:FireServer(msg, "All")
+		end
+	end)
+end
+
+-- ==========================================
+-- TAB 1: MAIN
+-- ==========================================
+local MainTab = Window:CreateTab("Main", "")
+
+MainTab:CreateSection("Kill Aura")
+
+local killAuraEnabled = false
+local killAuraRange = 50
+local killAuraCount = 0
+
+local function getKillAuraTool()
+	local inv = lp:FindFirstChild("Inventory")
+	if not inv then return nil end
+	return inv:FindFirstChild("Old Axe")
+		or inv:FindFirstChild("Good Axe")
+		or inv:FindFirstChild("Strong Axe")
+		or inv:FindFirstChild("Chainsaw")
+end
+
+local KillAuraToggle = MainTab:CreateToggle({
+	Name = "Kill Aura",
+	CurrentValue = false,
+	Callback = function(Value)
+		killAuraEnabled = Value
+	end
+})
+
+MainTab:CreateSlider({
+	Name = "Range",
+	Range = {50, 300},
+	Increment = 5,
+	Suffix = " Studs",
+	CurrentValue = 50,
+	Callback = function(Value)
+		killAuraRange = Value
+	end
+})
+
+UserInputService.InputBegan:Connect(function(i, g)
+	if g then return end
+	if i.KeyCode == Enum.KeyCode.X then
+		killAuraEnabled = not killAuraEnabled
+		pcall(function()
+			if KillAuraToggle and KillAuraToggle.Set then
+				KillAuraToggle:Set(killAuraEnabled)
+			end
+		end)
+	end
+end)
+
+RunService.Heartbeat:Connect(function()
+	if not killAuraEnabled then return end
+
+	local tool = getKillAuraTool()
+	local char = lp.Character
+	local myRoot = char and char:FindFirstChild("HumanoidRootPart")
+	if not tool or not myRoot then return end
+
+	local rem = remotes or ReplicatedStorage:FindFirstChild("RemoteEvents")
+	local evt = rem and rem:FindFirstChild("ToolDamageObject")
+	if not evt then return end
+
+	local chars = workspace:FindFirstChild("Characters")
+	if not chars then return end
+
+	local myPos = myRoot.Position
+	for _, v in ipairs(chars:GetChildren()) do
+		if v:IsA("Model") and v ~= char then
+			local hrp = v:FindFirstChild("HumanoidRootPart")
+			if hrp and (hrp.Position - myPos).Magnitude <= killAuraRange then
+				killAuraCount += 1
+				local hitId = tostring(killAuraCount) .. "_7367831688"
+				local targetCF = hrp.CFrame
+				task.spawn(function()
+					pcall(function()
+						evt:InvokeServer(v, tool, hitId, targetCF)
+					end)
+				end)
+			end
+		end
+	end
+end)
+
+MainTab:CreateSection("Auto Chop Tree")
+
+local autoChopEnabled = false
+local chopRange = 100
+local maxChopTrees = 5
+local espChopTreeEnabled = false
+local activeEspHighlights = {}
+local cachedTrees = {}
+local lastTreeScan = 0
+
+local function clearChopEsp()
+	for tree, hl in pairs(activeEspHighlights) do
+		if hl and hl.Parent then
+			hl:Destroy()
+		end
+		activeEspHighlights[tree] = nil
+	end
+end
+
+local function updateChopEsp(treesList)
+	if not espChopTreeEnabled or not autoChopEnabled then
+		clearChopEsp()
+		return
+	end
+
+	local keepSet = {}
+	for _, tree in ipairs(treesList) do
+		keepSet[tree] = true
+		if tree and tree.Parent and not activeEspHighlights[tree] then
+			local ok, hl = pcall(function()
+				local h = Instance.new("Highlight")
+				h.Name = "KnorChopESP"
+				h.Adornee = tree
+				h.FillColor = Color3.fromRGB(255, 45, 45)
+				h.OutlineColor = Color3.fromRGB(255, 110, 110)
+				h.FillTransparency = 0.45
+				h.OutlineTransparency = 0
+				h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+				h.Parent = gethui and gethui() or game:GetService("CoreGui")
+				return h
+			end)
+			if ok and hl then
+				activeEspHighlights[tree] = hl
+			end
+		end
+	end
+
+	for tree, hl in pairs(activeEspHighlights) do
+		if not keepSet[tree] or not tree or not tree.Parent then
+			if hl and hl.Parent then
+				hl:Destroy()
+			end
+			activeEspHighlights[tree] = nil
+		end
+	end
+end
+
+local chopUtility = {}
+
+chopUtility.HoldingAxe = function()
+	local success, result = pcall(function()
+		local char = lp.Character
+		if not char then return nil end
+		for _, model in ipairs(char:GetChildren()) do
+			if model:IsA("Model") then
+				local tName = model:GetAttribute("ToolName")
+				if tName and tostring(tName):find("Axe") then
+					local orig = model:FindFirstChild("OriginalItem")
+					if orig then return orig.Value end
+				end
+			end
+		end
+	end)
+	return success and result or nil
+end
+
+chopUtility.CanChop = function(self, tree)
+	local success, result = pcall(function()
+		if tostring(tree):find("Big") then
+			local inv = lp:FindFirstChild("Inventory")
+			if not inv then return false end
+			for _, tool in ipairs(inv:GetChildren()) do
+				local tName = tool:GetAttribute("ToolName")
+				if tName and tostring(tName):find("Chainsaw") then
+					return true
+				end
+			end
+			return false
+		else
+			return true
+		end
+	end)
+	return success and result or false
+end
+
+chopUtility.GetTreesInRange = function(self, limit)
+	local success, result = pcall(function()
+		if tick() - lastTreeScan >= 0.35 or #cachedTrees == 0 then
+			lastTreeScan = tick()
+			local okQuery, Trees = pcall(function()
+				return workspace:QueryDescendants('[$Resource]')
+			end)
+			if okQuery and Trees and typeof(Trees) == "table" then
+				cachedTrees = Trees
+			end
+		end
+
+		local candidates = {}
+		for _, tree in ipairs(cachedTrees) do
+			if tree and tree.Parent and tree:FindFirstChild("Trunk") and self:CanChop(tree) then
+				local Trunk = tree:FindFirstChild("Trunk")
+				local distance = lp:DistanceFromCharacter(Trunk.Position)
+				if distance and distance <= chopRange then
+					table.insert(candidates, {tree = tree, dist = distance})
+				end
+			end
+		end
+
+		table.sort(candidates, function(a, b)
+			return a.dist < b.dist
+		end)
+
+		local chosen = {}
+		for i = 1, math.min(#candidates, limit) do
+			table.insert(chosen, candidates[i].tree)
+		end
+		return chosen
+	end)
+	return success and result or {}
+end
+
+local cachedEnemyHandler = nil
+pcall(function()
+	local ps = lp:FindFirstChild("PlayerScripts")
+	local cli = ps and ps:FindFirstChild("Client")
+	local eh = cli and cli:FindFirstChild("EnemyHandler")
+	if eh and eh:IsA("ModuleScript") then
+		cachedEnemyHandler = require(eh)
+	end
+end)
+
+chopUtility.ChopTreesFast = function(self)
+	local targets = self:GetTreesInRange(maxChopTrees)
+	updateChopEsp(targets)
+
+	if #targets == 0 then return end
+
+	local myroot = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+	if not myroot then return end
+
+	local axe = self.HoldingAxe()
+	if not axe then return end
+
+	local rem = remotes or ReplicatedStorage:FindFirstChild("RemoteEvents")
+	local toolDmg = rem and rem:FindFirstChild("ToolDamageObject")
+	if not toolDmg then return end
+
+	local hitRegId = (cachedEnemyHandler and cachedEnemyHandler.GetHitRegId and cachedEnemyHandler.GetHitRegId()) or tostring(os.clock())
+	local myCF = myroot.CFrame
+
+	for _, tree in ipairs(targets) do
+		if not autoChopEnabled then break end
+		if tree and tree.Parent then
+			task.spawn(function()
+				pcall(function()
+					toolDmg:InvokeServer(
+						tree,
+						axe,
+						hitRegId,
+						myCF,
+						true
+					)
+				end)
+			end)
+		end
+	end
+end
+
+MainTab:CreateToggle({
+	Name = "Auto Chop Tree",
+	CurrentValue = false,
+	Callback = function(Value)
+		autoChopEnabled = Value
+		if not Value then
+			clearChopEsp()
+		end
+	end
+})
+
+MainTab:CreateSlider({
+	Name = "Range",
+	Range = {100, 1000},
+	Increment = 10,
+	Suffix = " Studs",
+	CurrentValue = 100,
+	Callback = function(Value)
+		chopRange = Value
+	end
+})
+
+MainTab:CreateSlider({
+	Name = "Trees",
+	Range = {3, 30},
+	Increment = 1,
+	Suffix = " Trees",
+	CurrentValue = 5,
+	Callback = function(Value)
+		maxChopTrees = Value
+	end
+})
+
+MainTab:CreateToggle({
+	Name = "Esp Chop Tree",
+	CurrentValue = false,
+	Callback = function(Value)
+		espChopTreeEnabled = Value
+		if not Value then
+			clearChopEsp()
+		end
+	end
+})
+
+RunService.Heartbeat:Connect(function()
+	if autoChopEnabled then
+		chopUtility:ChopTreesFast()
+	elseif next(activeEspHighlights) ~= nil then
+		clearChopEsp()
+	end
+end)
+
+MainTab:CreateSection("Auto Eat")
+
+getgenv().autoEat = false
+getgenv().autoEatHungry = 120
+getgenv().autoEatRange = 30
+
+local autoEatUtility = {
+	Workspace = workspace,
+	Players = Players,
+	ReplicatedStorage = ReplicatedStorage,
+	RunService = RunService,
+	LocalPlayer = lp
+}
+
+function autoEatUtility:GetFoods()
+	local ok, result = pcall(function()
+		local foods = {}
+		local itemsFolder = self.Items or self.Workspace:FindFirstChild("Items")
+		if itemsFolder then
+			for _, item in ipairs(itemsFolder:GetChildren()) do
+				if item and item:GetAttribute("RestoreHunger") then
+					table.insert(foods, item)
+				end
+			end
+		end
+		return foods
+	end)
+	return (ok and result) and result or {}
+end
+
+function autoEatUtility:GetClosetFood()
+	local ok, result = pcall(function()
+		local closestFood = nil
+		local closestDist = math.huge
+
+		local maxRange = tonumber(getgenv().autoEatRange) or 30
+		local hungryThreshold = tonumber(getgenv().autoEatHungry) or 120
+
+		self.hunger = self.LocalPlayer:GetAttribute("Hunger")
+		if self.hunger and self.hunger > hungryThreshold then
+			return nil
+		end
+
+		for _, food in ipairs(self:GetFoods()) do
+			local part = food:FindFirstChild("Handle") or food:FindFirstChildWhichIsA("BasePart")
+			if not part then
+				continue
+			end
+
+			self.refuel = food:GetAttribute("RestoreHunger")
+			if self.hunger and self.refuel then
+				if (self.hunger + self.refuel) > 200 then
+					continue
+				end
+			end
+
+			local dist = self.LocalPlayer:DistanceFromCharacter(part.Position)
+			if dist and dist < closestDist and dist <= maxRange then
+				closestDist = dist
+				closestFood = food
+			end
+		end
+
+		return closestFood
+	end)
+	return (ok and result) and result or nil
+end
+
+function autoEatUtility:Eat(food)
+	if not food then return end
+	pcall(function()
+		local consumeRemote = self.RequestConsumeItem or self.ReplicatedStorage:FindFirstChild("RequestConsumeItem", true)
+		if consumeRemote then
+			task.spawn(function()
+				consumeRemote:InvokeServer(food)
+			end)
+		end
+	end)
+end
+
+function autoEatUtility:init()
+	if self.conn then
+		self.conn:Disconnect()
+		self.conn = nil
+	end
+
+	self.LocalPlayer = self.LocalPlayer or self.Players.LocalPlayer
+	if not self.LocalPlayer then return end
+
+	self.RequestConsumeItem = self.ReplicatedStorage:FindFirstChild("RequestConsumeItem", true)
+	self.Items = self.Workspace:FindFirstChild("Items")
+
+	self.lastTick = tick()
+	self.conn = self.RunService.Heartbeat:Connect(function()
+		if not getgenv().autoEat then return end
+		if tick() - self.lastTick >= 0.1 then
+			self.lastTick = tick()
+			self.RequestConsumeItem = self.RequestConsumeItem or self.ReplicatedStorage:FindFirstChild("RequestConsumeItem", true)
+			self.Items = self.Items or self.Workspace:FindFirstChild("Items")
+			local food = self:GetClosetFood()
+			if food then
+				self:Eat(food)
+			end
+		end
+	end)
+end
+
+MainTab:CreateToggle({
+	Name = "Auto Eat",
+	CurrentValue = false,
+	Callback = function(Value)
+		getgenv().autoEat = Value
+	end
+})
+
+MainTab:CreateSlider({
+	Name = "Hungry",
+	Range = {10, 200},
+	Increment = 5,
+	Suffix = " Hunger",
+	CurrentValue = 120,
+	Callback = function(Value)
+		getgenv().autoEatHungry = Value
+	end
+})
+
+MainTab:CreateSlider({
+	Name = "Range",
+	Range = {5, 50},
+	Increment = 1,
+	Suffix = " Studs",
+	CurrentValue = 30,
+	Callback = function(Value)
+		getgenv().autoEatRange = Value
+	end
+})
+
+autoEatUtility:init()
+
+-- ==========================================
+-- TAB 2: CHARACTER
+-- ==========================================
+local CharTab = Window:CreateTab("Character", "")
+
+local speedEnabled = false
+CharTab:CreateToggle({
+	Name = "Speed",
+	CurrentValue = false,
+	Callback = function(Value)
+		speedEnabled = Value
+		if not Value and lp.Character and lp.Character:FindFirstChildOfClass("Humanoid") then
+			lp.Character:FindFirstChildOfClass("Humanoid").WalkSpeed = 16
+		end
+	end
+})
+
+RunService.Heartbeat:Connect(function()
+	if speedEnabled and lp.Character then
+		local hum = lp.Character:FindFirstChildOfClass("Humanoid")
+		if hum and hum.WalkSpeed ~= 32 then
+			hum.WalkSpeed = 32
+		end
+	end
+end)
+
+local doubleJumpEnabled = false
+local jumpsUsed = 0
+local lastAirJump = 0
+
+CharTab:CreateToggle({
+	Name = "Double Jump",
+	CurrentValue = false,
+	Callback = function(Value)
+		doubleJumpEnabled = Value
+		jumpsUsed = 0
+	end
+})
+
+local function bindDoubleJump(char)
+	local hum = char:WaitForChild("Humanoid")
+	jumpsUsed = 0
+	hum.StateChanged:Connect(function(_, newState)
+		if newState == Enum.HumanoidStateType.Landed
+			or newState == Enum.HumanoidStateType.Running
+			or newState == Enum.HumanoidStateType.Swimming
+			or newState == Enum.HumanoidStateType.Climbing then
+			jumpsUsed = 0
+		end
+	end)
+end
+
+if lp.Character then
+	bindDoubleJump(lp.Character)
+end
+lp.CharacterAdded:Connect(bindDoubleJump)
+
+UserInputService.JumpRequest:Connect(function()
+	if not doubleJumpEnabled then return end
+	if tick() - lastAirJump < 0.2 then return end
+
+	local char = lp.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hum or not hrp then return end
+
+	local state = hum:GetState()
+	local isInAir = (state == Enum.HumanoidStateType.Freefall or state == Enum.HumanoidStateType.Jumping) or (hum.FloorMaterial == Enum.Material.Air)
+
+	if isInAir and jumpsUsed < 1 then
+		jumpsUsed += 1
+		lastAirJump = tick()
+		local jumpPower = hum.UseJumpPower and hum.JumpPower or math.sqrt(2 * workspace.Gravity * hum.JumpHeight)
+		local vel = hrp.AssemblyLinearVelocity
+		hrp.AssemblyLinearVelocity = Vector3.new(vel.X, jumpPower, vel.Z)
+		hum:ChangeState(Enum.HumanoidStateType.Jumping)
+	end
+end)
+
+local godModeEnabled = false
+local function triggerGodMode()
+	local dmgEvent = ReplicatedStorage:FindFirstChild("RemoteEvents") and ReplicatedStorage.RemoteEvents:FindFirstChild("DamagePlayer")
+	if dmgEvent then
+		dmgEvent:FireServer(-math.huge)
+	else
+		warn("load in first m8")
+	end
+end
+
+CharTab:CreateToggle({
+	Name = "God Mode (fixed)",
+	CurrentValue = false,
+	Callback = function(Value)
+		godModeEnabled = Value
+		if Value then
+			triggerGodMode()
+		end
+	end
+})
+
+lp.CharacterAdded:Connect(function()
+	if godModeEnabled then
+		task.wait(1)
+		triggerGodMode()
+	end
+end)
+
+-- ==========================================
+-- TAB 3: BRING STUFF
+-- ==========================================
+local BringTab = Window:CreateTab("Bring Stuff", "")
+
+local Categories = {
+	Fuel = {"Log","Chair","Biofuel","Coal","Purple Fur Tuft","Fuel Canister","Oil Barrel"},
+	Log = {"Log"},
+	Ammo = {"Revolver Ammo","Rifle Ammo","Shotgun Ammo"},
+	Scrap = {"Bolt","Sheet Metal","UFO Junk","UFO Component","Broken Fan","Old Radio","Gears","Broken Microwave","Tyre","Metal Chair","Old Car Engine","Washing Machine","Cultist Experiment","Cultist Prototype","UFO Scrap"},
+	Food = {"Carrot","Corn","Pumpkin","Berry","Apple","Morsel","Cooked Morsel","Steak","Cooked Steak","Ribs","Cooked Ribs","Cake","Chili","Stew","Hearty Stew","Meat Sandwich","Seafood Chowder","Steak Dinner","Pumpkin Soup","BBQ Ribs","Carrot Cake","Jar o' Jelly","Candy Apple","Candy Corn","Pumpkin Pie","Cotton Candy","Turkey Leg","Cooked Turkey Leg","Stuffing","Sweet Potato","Turkey Legs","Berry Juice","Casserole","Corn on the Cob","Stuffing Bowl","Roast Turkey","Stuffed Peppers","Sweet Potato Pie","Spicy Swordfish","Hearty Thanksgiving Meal"},
+	WeaponsMelee = {"Spear","Morningstar","Katana","Laser Sword","Ice Sword","Trident","Poison Spear","Infernal Sword","Cultist King Mace","Obsidiron Hammer","Scythe","Vampire Scythe"},
+	WeaponsRanged = {"Revolver","Rifle","Tactical Shotgun","Snowball","Frozen Shuriken","Kunai","Ray Gun","Laser Cannon","Flamethrower","Blowpipe","Admin Gun","Friendly Gun","Crossbow","Wildfire","Infernal Crossbow","Witch Potion","Bouncing Blade","Air Rifle"},
+	Materials = {"Wood","Scrap","Cultist Gem","Forest Gem","Forest Gem Fragment","Mossy Coin","Flower","Sapling","Sacrifice Totem","Meteor Shard","Gold Shard","Raw Obsidiron Ore","Raw Obsidiron Ore (Shard)","Scalding Obsidiron Ingot","Obsidiron Ingot","Obsidiron Crystals"},
+	Healing = {"Bandage","Medkit","Cake","Hearty Stew","BBQ Ribs","Carrot Cake","Jar o' Jelly"},
+	Tools = {"Hammer","Paint Brush"}
+}
+
+local AllowedCategories = {
+	"Fuel", "Log", "Ammo", "Scrap", "Food", "WeaponsMelee", "WeaponsRanged", "Materials", "Healing", "Tools"
+}
+
+local SpeedRates = {
+	Slow = 8,
+	Medium = 15,
+	Fast = 30
+}
+
+local function getItemPosition(item)
+	if not item or not item.Parent then return nil end
+	if item:IsA("Model") then
+		local part = item.PrimaryPart or item:FindFirstChildWhichIsA("BasePart")
+		if part then return part.Position end
+		local ok, pivot = pcall(function() return item:GetPivot() end)
+		return ok and pivot and pivot.Position or nil
+	elseif item:IsA("BasePart") then
+		return item.Position
+	end
+	local part = item:FindFirstChildWhichIsA("BasePart")
+	return part and part.Position or nil
+end
+
+local function collectMatchingItems(itemsFolder, nameSet)
+	local out = {}
+	if not itemsFolder then return out end
+	for _, obj in ipairs(itemsFolder:GetChildren()) do
+		if nameSet[obj.Name] and (obj:IsA("BasePart") or obj:IsA("Model")) then
+			table.insert(out, obj)
+		elseif #obj:GetChildren() > 0 then
+			for _, child in ipairs(obj:GetChildren()) do
+				if nameSet[child.Name] and (child:IsA("BasePart") or child:IsA("Model")) then
+					table.insert(out, child)
+				end
+			end
+		end
+	end
+	return out
+end
+
+local function makeNameSet(list)
+	local set = {}
+	for _, v in ipairs(list) do
+		set[v] = true
+	end
+	return set
+end
+
+local function getTargetCFrame(targetObj, offsetY)
+	if not targetObj then return nil end
+	if targetObj:IsA("BasePart") then
+		return targetObj.CFrame * CFrame.new(0, offsetY, 0)
+	elseif targetObj:IsA("Model") then
+		local ok, pivot = pcall(function() return targetObj:GetPivot() end)
+		if ok and pivot then
+			return pivot * CFrame.new(0, offsetY, 0)
+		end
+	end
+	local part = targetObj:FindFirstChildWhichIsA("BasePart", true)
+	return part and (part.CFrame * CFrame.new(0, offsetY, 0)) or nil
+end
+
+local function bringItemToCFrame(item, destCF, currentRemotes)
+	if not item or not item.Parent or not destCF or not currentRemotes then return false end
+	return pcall(function()
+		currentRemotes.RequestStartDraggingItem:FireServer(item)
+		if item:IsA("Model") then
+			item:PivotTo(destCF)
+		elseif item:IsA("BasePart") then
+			item.CFrame = destCF
+		end
+		currentRemotes.StopDraggingItem:FireServer(item)
+	end)
+end
+
+-- Section: CampFire
+BringTab:CreateSection("CampFire")
+
+local autoUpgradeCampfire = false
+local CampfireFuelSet = makeNameSet({"Biofuel", "Coal", "Purple Fur Tuft", "Fuel Canister", "Oil Barrel"})
+
+BringTab:CreateToggle({
+	Name = "Auto Upgrade",
+	CurrentValue = false,
+	Callback = function(Value)
+		autoUpgradeCampfire = Value
+	end
+})
+
+task.spawn(function()
+	while task.wait(0.35) do
+		if not autoUpgradeCampfire then continue end
+
+		local itemsFolder = workspace:FindFirstChild("Items")
+		local currentRemotes = remotes or ReplicatedStorage:FindFirstChild("RemoteEvents")
+		local map = workspace:FindFirstChild("Map")
+		local campground = map and map:FindFirstChild("Campground")
+		local mainFire = campground and campground:FindFirstChild("MainFire")
+
+		if itemsFolder and currentRemotes and mainFire then
+			local targetCF = getTargetCFrame(mainFire, 10)
+			if targetCF then
+				local found = collectMatchingItems(itemsFolder, CampfireFuelSet)
+				for _, item in ipairs(found) do
+					if not autoUpgradeCampfire then break end
+					local pos = getItemPosition(item)
+					if pos and (pos - targetCF.Position).Magnitude > 12 then
+						bringItemToCFrame(item, targetCF, currentRemotes)
+						task.wait(0.08)
+					end
+				end
+			end
+		end
+	end
+end)
+
+-- Section: Scrap
+BringTab:CreateSection("Scrap")
+
+local autoScrapEnabled = false
+local ScrapAndWoodList = {}
+for _, v in ipairs(Categories.Scrap) do
+	table.insert(ScrapAndWoodList, v)
+end
+table.insert(ScrapAndWoodList, "Log")
+table.insert(ScrapAndWoodList, "Chair")
+local AutoScrapSet = makeNameSet(ScrapAndWoodList)
+
+BringTab:CreateToggle({
+	Name = "Auto Scrap",
+	CurrentValue = false,
+	Callback = function(Value)
+		autoScrapEnabled = Value
+	end
+})
+
+task.spawn(function()
+	while task.wait(0.35) do
+		if not autoScrapEnabled then continue end
+
+		local itemsFolder = workspace:FindFirstChild("Items")
+		local currentRemotes = remotes or ReplicatedStorage:FindFirstChild("RemoteEvents")
+		local scrapper = workspace:FindFirstChild("Scrapper", true)
+		local movers = scrapper and scrapper:FindFirstChild("Movers", true)
+
+		if itemsFolder and currentRemotes and movers then
+			local targetCF = getTargetCFrame(movers, 10)
+			if targetCF then
+				local found = collectMatchingItems(itemsFolder, AutoScrapSet)
+				for _, item in ipairs(found) do
+					if not autoScrapEnabled then break end
+					local pos = getItemPosition(item)
+					if pos and (pos - targetCF.Position).Magnitude > 12 then
+						bringItemToCFrame(item, targetCF, currentRemotes)
+						task.wait(0.08)
+					end
+				end
+			end
+		end
+	end
+end)
+
+-- Section: Bring Stuff
+BringTab:CreateSection("Bring Stuff")
+
+local bringUtility = {
+	SelectedCategory = AllowedCategories[1],
+	SelectedSpeed = "Medium",
+	SelectedMode = "Default",
+	IsBringing = false,
+	LoopTask = nil,
+	BroughtItems = setmetatable({}, {__mode = "k"}),
+	MarkedCategories = {}
+}
+
+local function getRoot()
+	local char = lp.Character
+	return char and char:FindFirstChild("HumanoidRootPart")
+end
+
+function bringUtility:ShouldBringItem(item, root)
+	if not item or not item.Parent or not root then return false end
+	local pos = getItemPosition(item)
+	if not pos then return false end
+
+	if self.BroughtItems[item] then
+		local dist = (pos - root.Position).Magnitude
+		if dist > 30 then
+			self.BroughtItems[item] = nil
+			return true
+		end
+		return false
+	end
+
+	return true
+end
+
+function bringUtility:BringSingleItem(item, root, currentRemotes)
+	if not item or not item.Parent or not root or not currentRemotes then return false end
+	local destCF = root.CFrame * CFrame.new(0, 0, -5)
+	local ok = bringItemToCFrame(item, destCF, currentRemotes)
+	if ok then
+		self.BroughtItems[item] = true
+	end
+	return ok
+end
+
+function bringUtility:AreAllCategoriesMarked()
+	for _, catName in ipairs(AllowedCategories) do
+		if not self.MarkedCategories[catName] then
+			return false
+		end
+	end
+	return true
+end
+
+function bringUtility:Stop()
+	self.IsBringing = false
+	if self.LoopTask then
+		task.cancel(self.LoopTask)
+		self.LoopTask = nil
+	end
+end
+
+function bringUtility:Start()
+	if self.IsBringing then return end
+	if self:AreAllCategoriesMarked() then
+		self.MarkedCategories = {}
+	end
+
+	self.IsBringing = true
+	self.LoopTask = task.spawn(function()
+		while self.IsBringing do
+			local root = getRoot()
+			local itemsFolder = workspace:FindFirstChild("Items")
+			local currentRemotes = remotes or ReplicatedStorage:FindFirstChild("RemoteEvents")
+			local list = Categories[self.SelectedCategory]
+			local rate = SpeedRates[self.SelectedSpeed] or 15
+			local interval = math.max(0.05, 1 / rate)
+
+			if root and itemsFolder and currentRemotes and list then
+				local nameSet = makeNameSet(list)
+				local found = collectMatchingItems(itemsFolder, nameSet)
+				local hadUnmarkedCandidate = false
+
+				if self.SelectedMode == "Instant (lag)" then
+					for _, item in ipairs(found) do
+						if not self.IsBringing then break end
+						if self:ShouldBringItem(item, root) then
+							hadUnmarkedCandidate = true
+							task.spawn(function()
+								self:BringSingleItem(item, root, currentRemotes)
+							end)
+						end
+					end
+				else
+					for _, item in ipairs(found) do
+						if not self.IsBringing then break end
+						root = getRoot()
+						if not root then break end
+
+						if self:ShouldBringItem(item, root) then
+							hadUnmarkedCandidate = true
+							self:BringSingleItem(item, root, currentRemotes)
+							task.wait(interval)
+						end
+					end
+				end
+
+				if self.IsBringing and not hadUnmarkedCandidate then
+					self.MarkedCategories[self.SelectedCategory] = true
+					if self:AreAllCategoriesMarked() then
+						self:Stop()
+						break
+					end
+				end
+			end
+
+			task.wait(0.35)
+		end
+	end)
+end
+
+BringTab:CreateToggle({
+	Name = "Bring Category",
+	CurrentValue = false,
+	Callback = function(Value)
+		if Value then
+			bringUtility.MarkedCategories[bringUtility.SelectedCategory] = nil
+			bringUtility:Start()
+		else
+			bringUtility:Stop()
+		end
+	end
+})
+
+BringTab:CreateDropdown({
+	Name = "Category",
+	Options = AllowedCategories,
+	CurrentOption = AllowedCategories[1],
+	Callback = function(Selected)
+		local val = type(Selected) == "table" and Selected[1] or Selected
+		bringUtility.SelectedCategory = val
+		bringUtility.MarkedCategories[val] = nil
+	end
+})
+
+BringTab:CreateDropdown({
+	Name = "Mode",
+	Options = {"Default", "Instant (lag)"},
+	CurrentOption = "Default",
+	Callback = function(Selected)
+		local val = type(Selected) == "table" and Selected[1] or Selected
+		bringUtility.SelectedMode = val
+	end
+})
+
+BringTab:CreateDropdown({
+	Name = "Speed",
+	Options = {"Slow", "Medium", "Fast"},
+	CurrentOption = "Medium",
+	Callback = function(Selected)
+		local val = type(Selected) == "table" and Selected[1] or Selected
+		bringUtility.SelectedSpeed = val
+	end
+})
+
+-- ==========================================
+-- TAB 4: TROLL
+-- ==========================================
+local TrollTab = Window:CreateTab("Troll", "")
+
+TrollTab:CreateSection("Command")
+
+local function rainCategoryInCircle(categoryList, chatCommand)
+	local root = getRoot()
+	local itemsFolder = workspace:FindFirstChild("Items")
+	local currentRemotes = remotes or ReplicatedStorage:FindFirstChild("RemoteEvents")
+	if not root or not itemsFolder or not currentRemotes then return end
+
+	local nameSet = makeNameSet(categoryList)
+	local found = collectMatchingItems(itemsFolder, nameSet)
+	local centerPos = root.Position + Vector3.new(0, 20, 0)
+
+	for _, item in ipairs(found) do
+		local angle = math.random() * math.pi * 2
+		local radius = math.sqrt(math.random()) * 20
+		local offsetX = math.cos(angle) * radius
+		local offsetZ = math.sin(angle) * radius
+		local dropCF = CFrame.new(centerPos + Vector3.new(offsetX, 0, offsetZ))
+
+		task.spawn(function()
+			bringItemToCFrame(item, dropCF, currentRemotes)
+		end)
+	end
+
+	sendChatMessage(chatCommand)
+end
+
+TrollTab:CreateButton({
+	Name = "Rain Fuel",
+	Callback = function()
+		rainCategoryInCircle(Categories.Fuel, "/rain fuel")
+	end
+})
+
+TrollTab:CreateButton({
+	Name = "Rain Scraps",
+	Callback = function()
+		rainCategoryInCircle(Categories.Scrap, "/rain scraps")
+	end
+})
+
+TrollTab:CreateButton({
+	Name = "Spawn Healing",
+	Callback = function()
+		local root = getRoot()
+		local itemsFolder = workspace:FindFirstChild("Items")
+		local currentRemotes = remotes or ReplicatedStorage:FindFirstChild("RemoteEvents")
+		if not root or not itemsFolder or not currentRemotes then return end
+
+		local healSet = makeNameSet({"Bandage", "Medkit"})
+		local found = collectMatchingItems(itemsFolder, healSet)
+		if #found > 0 then
+			local destCF = root.CFrame * CFrame.new(0, 0, -4)
+			bringItemToCFrame(found[1], destCF, currentRemotes)
+		end
+
+		sendChatMessage("/spawn healing")
+	end
+})
+
+-- ==========================================
+-- TAB 5: MAP
+-- ==========================================
+local MapTab = Window:CreateTab("Map", "")
+
+MapTab:CreateSection("Lost Child")
+
+local isVisitingKid = false
+
+local function normalizeKey(str)
+	return tostring(str):lower():gsub("[%s_%-]", "")
+end
+
+local function findLostChildByIndex(index)
+	local candidates = {
+		["lostchild" .. tostring(index)] = true,
+		["lostkid" .. tostring(index)] = true
+	}
+	if index == 1 then
+		candidates["lostchild"] = true
+		candidates["lostkid"] = true
+	end
+
+	for _, desc in ipairs(workspace:GetDescendants()) do
+		if desc:IsA("Model") or desc:IsA("BasePart") or desc:IsA("Folder") then
+			local key = normalizeKey(desc.Name)
+			if candidates[key] then
+				return desc
+			end
+		end
+	end
+
+	for _, desc in ipairs(workspace:GetDescendants()) do
+		if desc:IsA("Model") or desc:IsA("BasePart") then
+			local key = normalizeKey(desc.Name)
+			if (key:find("lostchild") or key:find("lostkid")) and key:find(tostring(index), 1, true) then
+				return desc
+			end
+		end
+	end
+
+	return nil
+end
+
+local function findTargetByName(targetName)
+	local targetKey = normalizeKey(targetName)
+	for _, desc in ipairs(workspace:GetDescendants()) do
+		if (desc:IsA("Model") or desc:IsA("BasePart") or desc:IsA("Folder")) and normalizeKey(desc.Name) == targetKey then
+			return desc
+		end
+	end
+	return nil
+end
+
+local function getObjectCFrame(obj)
+	if not obj then return nil end
+	if obj:IsA("BasePart") then
+		return obj.CFrame
+	elseif obj:IsA("Model") then
+		local ok, pivot = pcall(function() return obj:GetPivot() end)
+		if ok and pivot then return pivot end
+		local part = obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart", true)
+		return part and part.CFrame or nil
+	end
+	local part = obj:FindFirstChildWhichIsA("BasePart", true)
+	return part and part.CFrame or nil
+end
+
+local function teleportPlayerToCFrame(targetCF)
+	if not targetCF then return end
+	pcall(function()
+		local char = lp.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if not char or not root then return end
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+		if char.PrimaryPart then
+			char:PivotTo(targetCF)
+		else
+			root.CFrame = targetCF
+		end
+	end)
+end
+
+local function triggerPromptInObj(obj)
+	if not obj then return end
+	local prompts = {}
+	if obj:IsA("ProximityPrompt") then
+		table.insert(prompts, obj)
+	end
+	for _, desc in ipairs(obj:GetDescendants()) do
+		if desc:IsA("ProximityPrompt") then
+			table.insert(prompts, desc)
+		end
+	end
+	for _, prompt in ipairs(prompts) do
+		pcall(function()
+			if typeof(fireproximityprompt) == "function" then
+				fireproximityprompt(prompt)
+			else
+				prompt:InputHoldBegin()
+				task.wait(math.min(prompt.HoldDuration or 0.1, 0.25))
+				prompt:InputHoldEnd()
+			end
+		end)
+	end
+end
+
+local function visitLostKid(kidIndex)
+	if isVisitingKid then return end
+	local char = lp.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root then return end
+
+	local kid = findLostChildByIndex(kidIndex)
+	if not kid then return end
+
+	local kidCF = getObjectCFrame(kid)
+	if not kidCF then return end
+
+	isVisitingKid = true
+	task.spawn(function()
+		local oldCF = root.CFrame
+		teleportPlayerToCFrame(kidCF * CFrame.new(0, 2, 3))
+		task.wait(0.1)
+		triggerPromptInObj(kid)
+		task.wait(1)
+		teleportPlayerToCFrame(oldCF)
+		isVisitingKid = false
+	end)
+end
+
+MapTab:CreateButton({
+	Name = "Dino Kid",
+	Callback = function()
+		visitLostKid(1)
+	end
+})
+
+MapTab:CreateButton({
+	Name = "Karen Kid",
+	Callback = function()
+		visitLostKid(2)
+	end
+})
+
+MapTab:CreateButton({
+	Name = "Squid Kid",
+	Callback = function()
+		visitLostKid(3)
+	end
+})
+
+MapTab:CreateButton({
+	Name = "Koala Kid",
+	Callback = function()
+		visitLostKid(4)
+	end
+})
+
+MapTab:CreateSection("Map")
+
+local exploreEnabled = false
+local exploreConn = nil
+local exploreHeight = 45
+local exploreRadius = 5
+local exploreAngle = 0
+local exploreSpeed = 1
+local exploreMaxSpeed = 2
+local exploreSpeedPerLap = 0.05
+local savedExploreCFrame = nil
+
+local function getMainFire()
+	local map = workspace:FindFirstChild("Map")
+	local campground = map and map:FindFirstChild("Campground")
+	local mainFire = campground and campground:FindFirstChild("MainFire")
+	return mainFire or findTargetByName("MainFire")
+end
+
+local function stopExploreLoop()
+	if exploreConn then
+		exploreConn:Disconnect()
+		exploreConn = nil
+	end
+end
+
+local function startExploreLoop()
+	stopExploreLoop()
+
+	local char = lp.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local mainFire = getMainFire()
+	if not root or not mainFire then return end
+
+	local fireCF = getObjectCFrame(mainFire)
+	if not fireCF then return end
+	local center = fireCF.Position
+
+	if savedExploreCFrame then
+		teleportPlayerToCFrame(savedExploreCFrame)
+		local rel = savedExploreCFrame.Position - (center + Vector3.new(0, exploreHeight, 0))
+		local distXZ = Vector2.new(rel.X, rel.Z).Magnitude
+		if distXZ > 0.1 then
+			exploreRadius = distXZ
+			exploreAngle = math.atan2(rel.Z, rel.X)
+		end
+	else
+		teleportPlayerToCFrame(CFrame.new(center + Vector3.new(0, exploreHeight, 0)))
+	end
+
+	exploreConn = RunService.Heartbeat:Connect(function(dt)
+		if not exploreEnabled then
+			stopExploreLoop()
+			return
+		end
+
+		local curChar = lp.Character
+		local curRoot = curChar and curChar:FindFirstChild("HumanoidRootPart")
+		local curFire = getMainFire()
+		if not curRoot or not curRoot.Parent or not curFire then
+			stopExploreLoop()
+			return
+		end
+
+		local curFireCF = getObjectCFrame(curFire)
+		if not curFireCF then return end
+		local curCenter = curFireCF.Position
+
+		local dAngle = exploreSpeed * dt
+		exploreAngle = exploreAngle + dAngle
+		local laps = dAngle / (math.pi * 2)
+		exploreRadius = exploreRadius + (25 * laps)
+		if exploreSpeed < exploreMaxSpeed then
+			exploreSpeed = math.min(exploreMaxSpeed, exploreSpeed + (exploreSpeedPerLap * laps))
+		end
+
+		local x = math.cos(exploreAngle) * exploreRadius
+		local z = math.sin(exploreAngle) * exploreRadius
+		local targetPos = curCenter + Vector3.new(x, exploreHeight, z)
+
+		local lookCF = CFrame.lookAt(targetPos, curCenter + Vector3.new(0, exploreHeight, 0))
+		curRoot.AssemblyLinearVelocity = Vector3.zero
+		curRoot.AssemblyAngularVelocity = Vector3.zero
+		curRoot.CFrame = lookCF
+		savedExploreCFrame = lookCF
+	end)
+end
+
+MapTab:CreateToggle({
+	Name = "Explore Map",
+	CurrentValue = false,
+	Callback = function(Value)
+		exploreEnabled = Value
+		if Value then
+			startExploreLoop()
+		else
+			local char = lp.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			if root then
+				savedExploreCFrame = root.CFrame
+			end
+			stopExploreLoop()
+		end
+	end
+})
+
+MapTab:CreateButton({
+	Name = "Back To CampFire",
+	Callback = function()
+		local mainFire = getMainFire()
+		if mainFire then
+			local targetCF = getTargetCFrame(mainFire, 10)
+			if targetCF then
+				teleportPlayerToCFrame(targetCF)
+			end
+		end
+	end
+})
