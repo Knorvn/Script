@@ -34,11 +34,11 @@ local function sendChatMessage(msg)
 end
 
 -- ==========================================
--- TAB 1: MAIN
+-- TAB 1: CHÍNH
 -- ==========================================
 local MainTab = Window:CreateTab("Chính", "")
 
-MainTab:CreateSection("chém từ xa")
+MainTab:CreateSection("Hào Quang Diệt Quái")
 
 local killAuraEnabled = false
 local killAuraRange = 50
@@ -51,11 +51,10 @@ local function getKillAuraTool()
 		or inv:FindFirstChild("Good Axe")
 		or inv:FindFirstChild("Strong Axe")
 		or inv:FindFirstChild("Chainsaw")
-    or inv:FindFirstChild("Spear")
 end
 
 local KillAuraToggle = MainTab:CreateToggle({
-	Name = "đánh từ xa",
+	Name = "Hào Quang Diệt Quái",
 	CurrentValue = false,
 	Callback = function(Value)
 		killAuraEnabled = Value
@@ -63,7 +62,7 @@ local KillAuraToggle = MainTab:CreateToggle({
 })
 
 MainTab:CreateSlider({
-	Name = "phạm vi",
+	Name = "Phạm Vi",
 	Range = {50, 300},
 	Increment = 5,
 	Suffix = " Studs",
@@ -94,7 +93,7 @@ RunService.Heartbeat:Connect(function()
 	if not tool or not myRoot then return end
 
 	local rem = remotes or ReplicatedStorage:FindFirstChild("RemoteEvents")
-local evt = rem and rem:FindFirstChild("ToolDamageObject")
+	local evt = rem and rem:FindFirstChild("ToolDamageObject")
 	if not evt then return end
 
 	local chars = workspace:FindFirstChild("Characters")
@@ -118,7 +117,7 @@ local evt = rem and rem:FindFirstChild("ToolDamageObject")
 	end
 end)
 
-MainTab:CreateSection("tự động chặt cây")
+MainTab:CreateSection("Tự Chặt Cây")
 
 local autoChopEnabled = false
 local chopRange = 100
@@ -297,7 +296,7 @@ chopUtility.ChopTreesFast = function(self)
 end
 
 MainTab:CreateToggle({
-	Name = "tự động chặt cây",
+	Name = "Tự Chặt Cây",
 	CurrentValue = false,
 	Callback = function(Value)
 		autoChopEnabled = Value
@@ -308,7 +307,7 @@ MainTab:CreateToggle({
 })
 
 MainTab:CreateSlider({
-	Name = "phàm vi",
+	Name = "Phạm Vi",
 	Range = {100, 1000},
 	Increment = 10,
 	Suffix = " Studs",
@@ -319,10 +318,10 @@ MainTab:CreateSlider({
 })
 
 MainTab:CreateSlider({
-	Name = "số lượng cây",
+	Name = "Số Cây",
 	Range = {3, 30},
 	Increment = 1,
-	Suffix = " Trees",
+	Suffix = " Cây",
 	CurrentValue = 5,
 	Callback = function(Value)
 		maxChopTrees = Value
@@ -330,7 +329,7 @@ MainTab:CreateSlider({
 })
 
 MainTab:CreateToggle({
-	Name = "Esp cây đang chặt",
+	Name = "ESP Cây Đang Chặt",
 	CurrentValue = false,
 	Callback = function(Value)
 		espChopTreeEnabled = Value
@@ -348,7 +347,7 @@ RunService.Heartbeat:Connect(function()
 	end
 end)
 
-MainTab:CreateSection("tự động ăn")
+MainTab:CreateSection("Tự Ăn")
 
 getgenv().autoEat = false
 getgenv().autoEatHungry = 120
@@ -456,7 +455,7 @@ function autoEatUtility:init()
 end
 
 MainTab:CreateToggle({
-	Name = "tự động ăn",
+	Name = "Tự Ăn",
 	CurrentValue = false,
 	Callback = function(Value)
 		getgenv().autoEat = Value
@@ -464,10 +463,10 @@ MainTab:CreateToggle({
 })
 
 MainTab:CreateSlider({
-	Name = "ngưỡng đói",
+	Name = "Độ Đói",
 	Range = {10, 200},
 	Increment = 5,
-	Suffix = " Hunger",
+	Suffix = " Đói",
 	CurrentValue = 120,
 	Callback = function(Value)
 		getgenv().autoEatHungry = Value
@@ -475,10 +474,10 @@ MainTab:CreateSlider({
 })
 
 MainTab:CreateSlider({
-	Name = "phạm vi",
+	Name = "Phạm Vi",
 	Range = {5, 50},
 	Increment = 1,
-	Suffix = " Stubs",
+	Suffix = " Studs",
 	CurrentValue = 30,
 	Callback = function(Value)
 		getgenv().autoEatRange = Value
@@ -488,13 +487,13 @@ MainTab:CreateSlider({
 autoEatUtility:init()
 
 -- ==========================================
--- TAB 2: CHARACTER
+-- TAB 2: NHÂN VẬT
 -- ==========================================
-local CharTab = Window:CreateTab("nhân vật", "")
+local CharTab = Window:CreateTab("Nhân Vật", "")
 
 local speedEnabled = false
 CharTab:CreateToggle({
-	Name = "tốc độ nhanh",
+	Name = "Tốc Độ (32)",
 	CurrentValue = false,
 	Callback = function(Value)
 		speedEnabled = Value
@@ -507,8 +506,8 @@ CharTab:CreateToggle({
 RunService.Heartbeat:Connect(function()
 	if speedEnabled and lp.Character then
 		local hum = lp.Character:FindFirstChildOfClass("Humanoid")
-		if hum and hum.WalkSpeed ~= 50 then
-			hum.WalkSpeed = 50
+		if hum and hum.WalkSpeed ~= 32 then
+			hum.WalkSpeed = 32
 		end
 	end
 end)
@@ -518,7 +517,7 @@ local jumpsUsed = 0
 local lastAirJump = 0
 
 CharTab:CreateToggle({
-	Name = "nhảy 2 lần",
+	Name = "Nhảy Đôi",
 	CurrentValue = false,
 	Callback = function(Value)
 		doubleJumpEnabled = Value
@@ -577,7 +576,7 @@ local function triggerGodMode()
 end
 
 CharTab:CreateToggle({
-	Name = "bất tử (không hoạt động)",
+	Name = "Bất Tử (Đã Sửa)",
 	CurrentValue = false,
 	Callback = function(Value)
 		godModeEnabled = Value
@@ -595,25 +594,25 @@ lp.CharacterAdded:Connect(function()
 end)
 
 -- ==========================================
--- TAB 3: BRING STUFF
+-- TAB 3: KÉO ĐỒ
 -- ==========================================
-local BringTab = Window:CreateTab("kéo đồ vật", "")
+local BringTab = Window:CreateTab("Kéo Đồ", "")
 
 local Categories = {
-	chất đốt= {"Log","Chair","Biofuel","Coal","Purple Fur Tuft","Fuel Canister","Oil Barrel"},
-	gỗ = {"Log"},
-	đạn = {"Revolver Ammo","Rifle Ammo","Shotgun Ammo"},
-	sắt vụn = {"Bolt","Sheet Metal","UFO Junk","UFO Component","Broken Fan","Old Radio","Gears","Broken Microwave","Tyre","Metal Chair","Old Car Engine","Washing Machine","Cultist Experiment","Cultist Prototype","UFO Scrap"},
-	đồ ăn= {"Carrot","Corn","Pumpkin","Berry","Apple","Morsel","Cooked Morsel","Steak","Cooked Steak","Ribs","Cooked Ribs","Cake","Chili","Stew","Hearty Stew","Meat Sandwich","Seafood Chowder","Steak Dinner","Pumpkin Soup","BBQ Ribs","Carrot Cake","Jar o' Jelly","Candy Apple","Candy Corn","Pumpkin Pie","Cotton Candy","Turkey Leg","Cooked Turkey Leg","Stuffing","Sweet Potato","Turkey Legs","Berry Juice","Casserole","Corn on the Cob","Stuffing Bowl","Roast Turkey","Stuffed Peppers","Sweet Potato Pie","Spicy Swordfish","Hearty Thanksgiving Meal"},
-	vũ khí cận chiến = {"Spear","Morningstar","Katana","Laser Sword","Ice Sword","Trident","Poison Spear","Infernal Sword","Cultist King Mace","Obsidiron Hammer","Scythe","Vampire Scythe"},
-	vũ khí tầm xa = {"Revolver","Rifle","Tactical Shotgun","Snowball","Frozen Shuriken","Kunai","Ray Gun","Laser Cannon","Flamethrower","Blowpipe","Admin Gun","Friendly Gun","Crossbow","Wildfire","Infernal Crossbow","Witch Potion","Bouncing Blade","Air Rifle"},
-	nguyên vật liệu = {"Wood","Scrap","Cultist Gem","Forest Gem","Forest Gem Fragment","Mossy Coin","Flower","Sapling","Sacrifice Totem","Meteor Shard","Gold Shard","Raw Obsidiron Ore","Raw Obsidiron Ore (Shard)","Scalding Obsidiron Ingot","Obsidiron Ingot","Obsidiron Crystals"},
-	hồi phục = {"Bandage","Medkit","Cake","Hearty Stew","BBQ Ribs","Carrot Cake","Jar o' Jelly"},
-	công cụ = {"Hammer","Paint Brush"}
+	Fuel = {"Log","Chair","Biofuel","Coal","Purple Fur Tuft","Fuel Canister","Oil Barrel"},
+	Log = {"Log"},
+	Ammo = {"Revolver Ammo","Rifle Ammo","Shotgun Ammo"},
+	Scrap = {"Bolt","Sheet Metal","UFO Junk","UFO Component","Broken Fan","Old Radio","Gears","Broken Microwave","Tyre","Metal Chair","Old Car Engine","Washing Machine","Cultist Experiment","Cultist Prototype","UFO Scrap"},
+	Food = {"Carrot","Corn","Pumpkin","Berry","Apple","Morsel","Cooked Morsel","Steak","Cooked Steak","Ribs","Cooked Ribs","Cake","Chili","Stew","Hearty Stew","Meat Sandwich","Seafood Chowder","Steak Dinner","Pumpkin Soup","BBQ Ribs","Carrot Cake","Jar o' Jelly","Candy Apple","Candy Corn","Pumpkin Pie","Cotton Candy","Turkey Leg","Cooked Turkey Leg","Stuffing","Sweet Potato","Turkey Legs","Berry Juice","Casserole","Corn on the Cob","Stuffing Bowl","Roast Turkey","Stuffed Peppers","Sweet Potato Pie","Spicy Swordfish","Hearty Thanksgiving Meal"},
+	WeaponsMelee = {"Spear","Morningstar","Katana","Laser Sword","Ice Sword","Trident","Poison Spear","Infernal Sword","Cultist King Mace","Obsidiron Hammer","Scythe","Vampire Scythe"},
+	WeaponsRanged = {"Revolver","Rifle","Tactical Shotgun","Snowball","Frozen Shuriken","Kunai","Ray Gun","Laser Cannon","Flamethrower","Blowpipe","Admin Gun","Friendly Gun","Crossbow","Wildfire","Infernal Crossbow","Witch Potion","Bouncing Blade","Air Rifle"},
+	Materials = {"Wood","Scrap","Cultist Gem","Forest Gem","Forest Gem Fragment","Mossy Coin","Flower","Sapling","Sacrifice Totem","Meteor Shard","Gold Shard","Raw Obsidiron Ore","Raw Obsidiron Ore (Shard)","Scalding Obsidiron Ingot","Obsidiron Ingot","Obsidiron Crystals"},
+	Healing = {"Bandage","Medkit","Cake","Hearty Stew","BBQ Ribs","Carrot Cake","Jar o' Jelly"},
+	Tools = {"Hammer","Paint Brush"}
 }
 
 local AllowedCategories = {
-	"chất đốt", "gỗ", "đạn", "sắt vụn", "đồ ăn", "vũ khí cận chiến", "vũ khí tầm xa", "nguyên vật liệu", "hồi phục", "công cụ"
+	"Fuel", "Log", "Ammo", "Scrap", "Food", "WeaponsMelee", "WeaponsRanged", "Materials", "Healing", "Tools"
 }
 
 local SpeedRates = {
@@ -688,14 +687,14 @@ local function bringItemToCFrame(item, destCF, currentRemotes)
 	end)
 end
 
--- Section: CampFire
-BringTab:CreateSection("lửa trại")
+-- Mục: Lửa Trại
+BringTab:CreateSection("Lửa Trại")
 
 local autoUpgradeCampfire = false
 local CampfireFuelSet = makeNameSet({"Biofuel", "Coal", "Purple Fur Tuft", "Fuel Canister", "Oil Barrel"})
 
 BringTab:CreateToggle({
-	Name = "Tự động nâng cấp lửa trại",
+	Name = "Tự Nâng Cấp Lửa Trại",
 	CurrentValue = false,
 	Callback = function(Value)
 		autoUpgradeCampfire = Value
@@ -729,8 +728,8 @@ task.spawn(function()
 	end
 end)
 
--- Section: Scrap
-BringTab:CreateSection("sắt vụn")
+-- Mục: Phế Liệu
+BringTab:CreateSection("Phế Liệu")
 
 local autoScrapEnabled = false
 local ScrapAndWoodList = {}
@@ -742,7 +741,7 @@ table.insert(ScrapAndWoodList, "Chair")
 local AutoScrapSet = makeNameSet(ScrapAndWoodList)
 
 BringTab:CreateToggle({
-	Name = "Tự động nạp sắt vụn",
+	Name = "Tự Đưa Vào Máy Nghiền",
 	CurrentValue = false,
 	Callback = function(Value)
 		autoScrapEnabled = Value
@@ -775,13 +774,13 @@ task.spawn(function()
 	end
 end)
 
--- Section: Bring Stuff
-BringTab:CreateSection("kéo vật phẩm")
+-- Mục: Kéo Vật Phẩm
+BringTab:CreateSection("Kéo Vật Phẩm")
 
 local bringUtility = {
 	SelectedCategory = AllowedCategories[1],
-	SelectedSpeed = "thường",
-	SelectedMode = "mặc định",
+	SelectedSpeed = "Medium",
+	SelectedMode = "Default",
 	IsBringing = false,
 	LoopTask = nil,
 	BroughtItems = setmetatable({}, {__mode = "k"}),
@@ -897,7 +896,7 @@ function bringUtility:Start()
 end
 
 BringTab:CreateToggle({
-	Name = "đem về",
+	Name = "Kéo Theo Nhóm",
 	CurrentValue = false,
 	Callback = function(Value)
 		if Value then
@@ -910,7 +909,7 @@ BringTab:CreateToggle({
 })
 
 BringTab:CreateDropdown({
-	Name = "mục vật phẩm",
+	Name = "Nhóm Vật Phẩm",
 	Options = AllowedCategories,
 	CurrentOption = AllowedCategories[1],
 	Callback = function(Selected)
@@ -921,9 +920,9 @@ BringTab:CreateDropdown({
 })
 
 BringTab:CreateDropdown({
-	Name = "chế độ",
-	Options = {"mặc định", "Ngay lập tức(lag)"},
-	CurrentOption = "mặc định",
+	Name = "Chế Độ",
+	Options = {"Default", "Instant (lag)"},
+	CurrentOption = "Default",
 	Callback = function(Selected)
 		local val = type(Selected) == "table" and Selected[1] or Selected
 		bringUtility.SelectedMode = val
@@ -931,9 +930,9 @@ BringTab:CreateDropdown({
 })
 
 BringTab:CreateDropdown({
-	Name = "tốc độ",
-	Options = {"chậm", "thường", "nhanh"},
-	CurrentOption = "thường",
+	Name = "Tốc Độ",
+	Options = {"Slow", "Medium", "Fast"},
+	CurrentOption = "Medium",
 	Callback = function(Selected)
 		local val = type(Selected) == "table" and Selected[1] or Selected
 		bringUtility.SelectedSpeed = val
@@ -941,11 +940,11 @@ BringTab:CreateDropdown({
 })
 
 -- ==========================================
--- TAB 4: TROLL
+-- TAB 4: PHÁ TRÒ
 -- ==========================================
-local TrollTab = Window:CreateTab("Troll", "")
+local TrollTab = Window:CreateTab("Phá Trò", "")
 
-TrollTab:CreateSection("Câu lệnh")
+TrollTab:CreateSection("Lệnh")
 
 local function rainCategoryInCircle(categoryList, chatCommand)
 	local root = getRoot()
@@ -973,21 +972,21 @@ local function rainCategoryInCircle(categoryList, chatCommand)
 end
 
 TrollTab:CreateButton({
-	Name = "mưa nguyên liệu đốt",
+	Name = "Mưa Nhiên Liệu",
 	Callback = function()
 		rainCategoryInCircle(Categories.Fuel, "/rain fuel")
 	end
 })
 
 TrollTab:CreateButton({
-	Name = "mưa sắt vụn",
+	Name = "Mưa Phế Liệu",
 	Callback = function()
 		rainCategoryInCircle(Categories.Scrap, "/rain scraps")
 	end
 })
 
 TrollTab:CreateButton({
-	Name = "Triệu hồi vật phẩm hồi phục",
+	Name = "Triệu Hồi Hồi Máu",
 	Callback = function()
 		local root = getRoot()
 		local itemsFolder = workspace:FindFirstChild("Items")
@@ -1006,11 +1005,11 @@ TrollTab:CreateButton({
 })
 
 -- ==========================================
--- TAB 5: MAP
+-- TAB 5: BẢN ĐỒ
 -- ==========================================
-local MapTab = Window:CreateTab("Bản đồ", "")
+local MapTab = Window:CreateTab("Bản Đồ", "")
 
-MapTab:CreateSection("Đứa trẻ mất tích")
+MapTab:CreateSection("Trẻ Lạc")
 
 local isVisitingKid = false
 
@@ -1138,43 +1137,41 @@ local function visitLostKid(kidIndex)
 end
 
 MapTab:CreateButton({
-	Name = "Đứa trẻ Dino",
+	Name = "Bé Khủng Long",
 	Callback = function()
 		visitLostKid(1)
 	end
 })
 
 MapTab:CreateButton({
-	Name = "đứa trẻ Karen",
+	Name = "Bé Karen",
 	Callback = function()
 		visitLostKid(2)
 	end
 })
 
 MapTab:CreateButton({
-	Name = "Đứa trẻ Squid",
+	Name = "Bé Mực",
 	Callback = function()
 		visitLostKid(3)
 	end
 })
 
 MapTab:CreateButton({
-	Name = "Đứa trẻ Koala",
+	Name = "Bé Gấu Túi",
 	Callback = function()
 		visitLostKid(4)
 	end
 })
 
-MapTab:CreateSection("Bản đồ")
+MapTab:CreateSection("Bản Đồ")
 
 local exploreEnabled = false
 local exploreConn = nil
 local exploreHeight = 45
 local exploreRadius = 5
 local exploreAngle = 0
-local exploreSpeed = 1
-local exploreMaxSpeed = 2
-local exploreSpeedPerLap = 0.05
+local exploreSpeed = (math.pi * 2) / 5
 local savedExploreCFrame = nil
 
 local function getMainFire()
@@ -1235,11 +1232,7 @@ local function startExploreLoop()
 
 		local dAngle = exploreSpeed * dt
 		exploreAngle = exploreAngle + dAngle
-		local laps = dAngle / (math.pi * 2)
-		exploreRadius = exploreRadius + (25 * laps)
-		if exploreSpeed < exploreMaxSpeed then
-			exploreSpeed = math.min(exploreMaxSpeed, exploreSpeed + (exploreSpeedPerLap * laps))
-		end
+		exploreRadius = exploreRadius + (15 * (dAngle / (math.pi * 2)))
 
 		local x = math.cos(exploreAngle) * exploreRadius
 		local z = math.sin(exploreAngle) * exploreRadius
@@ -1254,7 +1247,7 @@ local function startExploreLoop()
 end
 
 MapTab:CreateToggle({
-	Name = "Khám phá Bản đồ",
+	Name = "Khám Phá Bản Đồ",
 	CurrentValue = false,
 	Callback = function(Value)
 		exploreEnabled = Value
@@ -1272,7 +1265,7 @@ MapTab:CreateToggle({
 })
 
 MapTab:CreateButton({
-	Name = "Trở về lửa trại",
+	Name = "Về Lửa Trại",
 	Callback = function()
 		local mainFire = getMainFire()
 		if mainFire then
