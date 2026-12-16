@@ -1171,9 +1171,7 @@ local exploreConn = nil
 local exploreHeight = 45
 local exploreRadius = 5
 local exploreAngle = 0
-local exploreSpeed = 1
-local exploreMaxSpeed = 2
-local exploreSpeedPerLap = 0.05
+local exploreSpeed = (math.pi * 2) / 5
 local savedExploreCFrame = nil
 
 local function getMainFire()
@@ -1234,11 +1232,7 @@ local function startExploreLoop()
 
 		local dAngle = exploreSpeed * dt
 		exploreAngle = exploreAngle + dAngle
-		local laps = dAngle / (math.pi * 2)
-		exploreRadius = exploreRadius + (25 * laps)
-		if exploreSpeed < exploreMaxSpeed then
-			exploreSpeed = math.min(exploreMaxSpeed, exploreSpeed + (exploreSpeedPerLap * laps))
-		end
+		exploreRadius = exploreRadius + (15 * (dAngle / (math.pi * 2)))
 
 		local x = math.cos(exploreAngle) * exploreRadius
 		local z = math.sin(exploreAngle) * exploreRadius
