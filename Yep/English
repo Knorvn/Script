@@ -1276,3 +1276,120 @@ MapTab:CreateButton({
 		end
 	end
 })
+
+-- ==========================================
+-- TAB 6: CHEST
+-- ==========================================
+local ChestTab = Window:CreateTab("Chest", "")
+
+ChestTab:CreateSection("Chest")
+
+local chestsOpenedCount = 0
+local isOpeningChests = false
+
+local ChestsOnMapParagraph = ChestTab:CreateParagraph({
+	Title = "Chests On Map",
+	Content = "0"
+})
+
+local ChestsOpenedParagraph = ChestTab:CreateParagraph({
+	Title = "Chests Opened",
+	Content = "0"
+})
+
+local function updateOpenedParagraph()
+	pcall(function()
+		if ChestsOpenedParagraph and ChestsOpenedParagraph.Set then
+			ChestsOpenedParagraph:Set({
+				Title = "Chests Opened",
+				Content = tostring(chestsOpenedCount)
+			})
+		end
+	end)
+end
+
+local function isChest(obj)
+	return tostring(obj.Name):lower():find("chest", 1, true) ~= nil
+end
+
+local function findChests()
+	local found = {}
+	local itemsFolder = workspace:FindFirstChild("Items")
+	if not itemsFolder then return found end
+
+	for _, obj in ipairs(itemsFolder:GetDescendants()) do
+		if obj:IsA("Model") and isChest(obj) then
+			table.insert(found, obj)
+		end
+	end
+
+	if #found == 0 then
+		for _, obj in ipairs(itemsFolder:GetDescendants()) do
+			if obj:IsA("BasePart") and isChest(obj) then
+				table.insert(found, obj)
+			end
+		end
+	end
+
+	return found
+end
+
+local function updateChestsOnMapParagraph()
+	local count = #findChests()
+	pcall(function()
+		if ChestsOnMapParagraph and ChestsOnMapParagraph.Set then
+			ChestsOnMapParagraph:Set({
+				Title = "Chests On Map",
+				Content = tostring(count)
+			})
+		end
+	end)
+end
+
+local function openAllChests()
+	if isOpeningChests then return end
+	isOpeningChests = true
+
+	task.spawn(function()
+		local remFolder = remotes or ReplicatedStorage:FindFirstChild("RemoteEvents")
+		local openChestRemote = remFolder and remFolder:FindFirstChild("RequestOpenItemChest")
+		local chests = findChests()
+
+		for _, chest in ipairs(chests) do
+			if not chest or not chest.Parent then continue end
+
+			if openChestRemote and openChestRemote:IsA("RemoteEvent") then
+				pcall(function() openChestRemote:FireServer(chest) end)
+				pcall(function() openChestRemote:FireServer(chest.Name) end)
+			end
+
+			for _, desc in ipairs(chest:GetDescendants()) do
+				if desc:IsA("ProximityPrompt") and typeof(fireproximityprompt) == "function" then
+					pcall(fireproximityprompt, desc)
+				elseif desc:IsA("ClickDetector") and typeof(fireclickdetector) == "function" then
+					pcall(fireclickdetector, desc)
+				end
+			end
+
+			chestsOpenedCount += 1
+			updateOpenedParagraph()
+			task.wait(0.1)
+		end
+
+		updateChestsOnMapParagraph()
+		isOpeningChests = false
+	end)
+end
+
+ChestTab:CreateButton({
+	Name = "Open All Chests",
+	Callback = function()
+		openAllChests()
+	end
+})
+
+task.spawn(function()
+	while task.wait(0.5) do
+		updateChestsOnMapParagraph()
+	end
+end)
