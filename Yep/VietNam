@@ -1232,7 +1232,7 @@ local function startExploreLoop()
 
 		local dAngle = exploreSpeed * dt
 		exploreAngle = exploreAngle + dAngle
-		exploreRadius = exploreRadius + (15 * (dAngle / (math.pi * 2)))
+		exploreRadius = exploreRadius + (50 * (dAngle / (math.pi * 2)))
 
 		local x = math.cos(exploreAngle) * exploreRadius
 		local z = math.sin(exploreAngle) * exploreRadius
