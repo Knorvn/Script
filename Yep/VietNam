@@ -1,7 +1,7 @@
 local Library = loadstring(game:HttpGet("https://pastefy.app/5rf8K5Jq/raw"))()
 
 local Window = Library:CreateWindow({
-	Name = "KnorDev - 99 Night in the forest",
+	Name = "KnorDev - 99 Đêm Trong Rừng",
 	Image = "",
 	ToggleImage = ""
 })
@@ -38,7 +38,7 @@ end
 -- ==========================================
 local MainTab = Window:CreateTab("Chính", "")
 
-MainTab:CreateSection("Hào Quang Diệt Quái")
+MainTab:CreateSection("Vòng Sát Thương")
 
 local killAuraEnabled = false
 local killAuraRange = 50
@@ -54,7 +54,7 @@ local function getKillAuraTool()
 end
 
 local KillAuraToggle = MainTab:CreateToggle({
-	Name = "Hào Quang Diệt Quái",
+	Name = "Vòng Sát Thương",
 	CurrentValue = false,
 	Callback = function(Value)
 		killAuraEnabled = Value
@@ -117,7 +117,7 @@ RunService.Heartbeat:Connect(function()
 	end
 end)
 
-MainTab:CreateSection("Tự Chặt Cây")
+MainTab:CreateSection("Tự Động Chặt Cây")
 
 local autoChopEnabled = false
 local chopRange = 100
@@ -296,7 +296,7 @@ chopUtility.ChopTreesFast = function(self)
 end
 
 MainTab:CreateToggle({
-	Name = "Tự Chặt Cây",
+	Name = "Tự Động Chặt Cây",
 	CurrentValue = false,
 	Callback = function(Value)
 		autoChopEnabled = Value
@@ -347,7 +347,7 @@ RunService.Heartbeat:Connect(function()
 	end
 end)
 
-MainTab:CreateSection("Tự Ăn")
+MainTab:CreateSection("Tự Động Ăn")
 
 getgenv().autoEat = false
 getgenv().autoEatHungry = 120
@@ -455,7 +455,7 @@ function autoEatUtility:init()
 end
 
 MainTab:CreateToggle({
-	Name = "Tự Ăn",
+	Name = "Tự Động Ăn",
 	CurrentValue = false,
 	Callback = function(Value)
 		getgenv().autoEat = Value
@@ -463,7 +463,7 @@ MainTab:CreateToggle({
 })
 
 MainTab:CreateSlider({
-	Name = "Độ Đói",
+	Name = "Ngưỡng Đói",
 	Range = {10, 200},
 	Increment = 5,
 	Suffix = " Đói",
@@ -594,9 +594,9 @@ lp.CharacterAdded:Connect(function()
 end)
 
 -- ==========================================
--- TAB 3: KÉO ĐỒ
+-- TAB 3: KÉO VẬT PHẨM
 -- ==========================================
-local BringTab = Window:CreateTab("Kéo Đồ", "")
+local BringTab = Window:CreateTab("Kéo Vật Phẩm", "")
 
 local Categories = {
 	Fuel = {"Log","Chair","Biofuel","Coal","Purple Fur Tuft","Fuel Canister","Oil Barrel"},
@@ -687,14 +687,14 @@ local function bringItemToCFrame(item, destCF, currentRemotes)
 	end)
 end
 
--- Mục: Lửa Trại
+-- Section: Lửa Trại
 BringTab:CreateSection("Lửa Trại")
 
 local autoUpgradeCampfire = false
 local CampfireFuelSet = makeNameSet({"Biofuel", "Coal", "Purple Fur Tuft", "Fuel Canister", "Oil Barrel"})
 
 BringTab:CreateToggle({
-	Name = "Tự Nâng Cấp Lửa Trại",
+	Name = "Tự Động Nâng Cấp",
 	CurrentValue = false,
 	Callback = function(Value)
 		autoUpgradeCampfire = Value
@@ -728,7 +728,7 @@ task.spawn(function()
 	end
 end)
 
--- Mục: Phế Liệu
+-- Section: Phế Liệu
 BringTab:CreateSection("Phế Liệu")
 
 local autoScrapEnabled = false
@@ -741,7 +741,7 @@ table.insert(ScrapAndWoodList, "Chair")
 local AutoScrapSet = makeNameSet(ScrapAndWoodList)
 
 BringTab:CreateToggle({
-	Name = "Tự Đưa Vào Máy Nghiền",
+	Name = "Tự Động Ép Phế Liệu",
 	CurrentValue = false,
 	Callback = function(Value)
 		autoScrapEnabled = Value
@@ -774,7 +774,7 @@ task.spawn(function()
 	end
 end)
 
--- Mục: Kéo Vật Phẩm
+-- Section: Kéo Vật Phẩm
 BringTab:CreateSection("Kéo Vật Phẩm")
 
 local bringUtility = {
@@ -920,7 +920,7 @@ BringTab:CreateDropdown({
 })
 
 BringTab:CreateDropdown({
-	Name = "Chế Độ",
+	Name = "Chế Độ Kéo",
 	Options = {"Default", "Instant (lag)"},
 	CurrentOption = "Default",
 	Callback = function(Selected)
@@ -930,7 +930,7 @@ BringTab:CreateDropdown({
 })
 
 BringTab:CreateDropdown({
-	Name = "Tốc Độ",
+	Name = "Tốc Độ Kéo",
 	Options = {"Slow", "Medium", "Fast"},
 	CurrentOption = "Medium",
 	Callback = function(Selected)
@@ -940,9 +940,9 @@ BringTab:CreateDropdown({
 })
 
 -- ==========================================
--- TAB 4: PHÁ TRÒ
+-- TAB 4: TROLL
 -- ==========================================
-local TrollTab = Window:CreateTab("Phá Trò", "")
+local TrollTab = Window:CreateTab("Troll", "")
 
 TrollTab:CreateSection("Lệnh")
 
@@ -1276,3 +1276,120 @@ MapTab:CreateButton({
 		end
 	end
 })
+
+-- ==========================================
+-- TAB 6: RƯƠNG
+-- ==========================================
+local ChestTab = Window:CreateTab("Rương", "")
+
+ChestTab:CreateSection("Rương")
+
+local chestsOpenedCount = 0
+local isOpeningChests = false
+
+local ChestsOnMapParagraph = ChestTab:CreateParagraph({
+	Title = "Rương Trên Bản Đồ",
+	Content = "0"
+})
+
+local ChestsOpenedParagraph = ChestTab:CreateParagraph({
+	Title = "Rương Đã Mở",
+	Content = "0"
+})
+
+local function updateOpenedParagraph()
+	pcall(function()
+		if ChestsOpenedParagraph and ChestsOpenedParagraph.Set then
+			ChestsOpenedParagraph:Set({
+				Title = "Rương Đã Mở",
+				Content = tostring(chestsOpenedCount)
+			})
+		end
+	end)
+end
+
+local function isChest(obj)
+	return tostring(obj.Name):lower():find("chest", 1, true) ~= nil
+end
+
+local function findChests()
+	local found = {}
+	local itemsFolder = workspace:FindFirstChild("Items")
+	if not itemsFolder then return found end
+
+	for _, obj in ipairs(itemsFolder:GetDescendants()) do
+		if obj:IsA("Model") and isChest(obj) then
+			table.insert(found, obj)
+		end
+	end
+
+	if #found == 0 then
+		for _, obj in ipairs(itemsFolder:GetDescendants()) do
+			if obj:IsA("BasePart") and isChest(obj) then
+				table.insert(found, obj)
+			end
+		end
+	end
+
+	return found
+end
+
+local function updateChestsOnMapParagraph()
+	local count = #findChests()
+	pcall(function()
+		if ChestsOnMapParagraph and ChestsOnMapParagraph.Set then
+			ChestsOnMapParagraph:Set({
+				Title = "Rương Trên Bản Đồ",
+				Content = tostring(count)
+			})
+		end
+	end)
+end
+
+local function openAllChests()
+	if isOpeningChests then return end
+	isOpeningChests = true
+
+	task.spawn(function()
+		local remFolder = remotes or ReplicatedStorage:FindFirstChild("RemoteEvents")
+		local openChestRemote = remFolder and remFolder:FindFirstChild("RequestOpenItemChest")
+		local chests = findChests()
+
+		for _, chest in ipairs(chests) do
+			if not chest or not chest.Parent then continue end
+
+			if openChestRemote and openChestRemote:IsA("RemoteEvent") then
+				pcall(function() openChestRemote:FireServer(chest) end)
+				pcall(function() openChestRemote:FireServer(chest.Name) end)
+			end
+
+			for _, desc in ipairs(chest:GetDescendants()) do
+				if desc:IsA("ProximityPrompt") and typeof(fireproximityprompt) == "function" then
+					pcall(fireproximityprompt, desc)
+				elseif desc:IsA("ClickDetector") and typeof(fireclickdetector) == "function" then
+					pcall(fireclickdetector, desc)
+				end
+			end
+
+			chestsOpenedCount += 1
+			updateOpenedParagraph()
+			task.wait(0.1)
+		end
+
+		updateChestsOnMapParagraph()
+		isOpeningChests = false
+	end)
+end
+
+ChestTab:CreateButton({
+	Name = "Mở Tất Cả Rương",
+	Callback = function()
+		openAllChests()
+	end
+})
+
+task.spawn(function()
+	while task.wait(0.5) do
+		updateChestsOnMapParagraph()
+	end
+end)
