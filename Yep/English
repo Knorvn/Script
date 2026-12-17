@@ -180,12 +180,26 @@ chopUtility.HoldingAxe = function()
 	local success, result = pcall(function()
 		local char = lp.Character
 		if not char then return nil end
+
 		for _, model in ipairs(char:GetChildren()) do
-			if model:IsA("Model") then
-				local tName = model:GetAttribute("ToolName")
-				if tName and tostring(tName):find("Axe") then
+			if model:IsA("Model") or model:IsA("Tool") then
+				local tName = model:GetAttribute("ToolName") or model.Name
+				if tName and (tostring(tName):lower():find("axe") or tostring(tName):lower():find("chainsaw")) then
 					local orig = model:FindFirstChild("OriginalItem")
-					if orig then return orig.Value end
+					if orig and orig.Value then
+						return orig.Value
+					end
+					return model
+				end
+			end
+		end
+
+		local inv = lp:FindFirstChild("Inventory")
+		if inv then
+			for _, item in ipairs(inv:GetChildren()) do
+				local iName = item:GetAttribute("ToolName") or item.Name
+				if iName and (tostring(iName):lower():find("axe") or tostring(iName):lower():find("chainsaw")) then
+					return item
 				end
 			end
 		end
@@ -193,44 +207,105 @@ chopUtility.HoldingAxe = function()
 	return success and result or nil
 end
 
+chopUtility.HasChainsaw = function()
+	local ok, has = pcall(function()
+		local char = lp.Character
+		if char then
+			for _, obj in ipairs(char:GetChildren()) do
+				local n = tostring(obj:GetAttribute("ToolName") or obj.Name):lower()
+				if n:find("chainsaw") then return true end
+			end
+		end
+		local inv = lp:FindFirstChild("Inventory")
+		if inv then
+			for _, obj in ipairs(inv:GetChildren()) do
+				local n = tostring(obj:GetAttribute("ToolName") or obj.Name):lower()
+				if n:find("chainsaw") then return true end
+			end
+		end
+		return false
+	end)
+	return ok and has or false
+end
+
 chopUtility.CanChop = function(self, tree)
 	local success, result = pcall(function()
-		if tostring(tree):find("Big") then
-			local inv = lp:FindFirstChild("Inventory")
-			if not inv then return false end
-			for _, tool in ipairs(inv:GetChildren()) do
-				local tName = tool:GetAttribute("ToolName")
-				if tName and tostring(tName):find("Chainsaw") then
-					return true
-				end
-			end
-			return false
-		else
-			return true
+		if tostring(tree.Name):lower():find("big") then
+			return self:HasChainsaw()
 		end
+		return true
 	end)
 	return success and result or false
 end
 
-chopUtility.GetTreesInRange = function(self, limit)
-	local success, result = pcall(function()
-		if tick() - lastTreeScan >= 0.35 or #cachedTrees == 0 then
-			lastTreeScan = tick()
-			local okQuery, Trees = pcall(function()
-				return workspace:QueryDescendants('[$Resource]')
-			end)
-			if okQuery and Trees and typeof(Trees) == "table" then
-				cachedTrees = Trees
+local function getTreeAnchorPosition(tree)
+	if not tree or not tree.Parent then return nil end
+	local trunk = tree:FindFirstChild("Trunk")
+	if trunk and trunk:IsA("BasePart") then
+		return trunk.Position
+	end
+	if tree:IsA("BasePart") then
+		return tree.Position
+	end
+	if tree:IsA("Model") then
+		local part = tree.PrimaryPart or tree:FindFirstChildWhichIsA("BasePart", true)
+		if part then return part.Position end
+		local ok, pivot = pcall(function() return tree:GetPivot() end)
+		return ok and pivot and pivot.Position or nil
+	end
+	local part = tree:FindFirstChildWhichIsA("BasePart", true)
+	return part and part.Position or nil
+end
+
+local function scanTreeCandidates()
+	local list = {}
+	local seen = {}
+
+	local okQuery, queried = pcall(function()
+		return workspace:QueryDescendants('[$Resource]')
+	end)
+	if okQuery and type(queried) == "table" then
+		for _, obj in ipairs(queried) do
+			if obj and obj.Parent and not seen[obj] then
+				seen[obj] = true
+				table.insert(list, obj)
 			end
 		end
+	end
 
+	if #list == 0 then
+		for _, obj in ipairs(workspace:GetDescendants()) do
+			if (obj:IsA("Model") or obj:IsA("Folder")) and not seen[obj] then
+				local n = tostring(obj.Name):lower()
+				if n:find("tree") or obj:FindFirstChild("Trunk") then
+					seen[obj] = true
+					table.insert(list, obj)
+				end
+			end
+		end
+	end
+
+	return list
+end
+
+chopUtility.GetTreesInRange = function(self, limit)
+	local success, result = pcall(function()
+		if tick() - lastTreeScan >= 0.25 or #cachedTrees == 0 then
+			lastTreeScan = tick()
+			cachedTrees = scanTreeCandidates()
+		end
+
+		local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
 		local candidates = {}
+
 		for _, tree in ipairs(cachedTrees) do
-			if tree and tree.Parent and tree:FindFirstChild("Trunk") and self:CanChop(tree) then
-				local Trunk = tree:FindFirstChild("Trunk")
-				local distance = lp:DistanceFromCharacter(Trunk.Position)
-				if distance and distance <= chopRange then
-					table.insert(candidates, {tree = tree, dist = distance})
+			if tree and tree.Parent and self:CanChop(tree) then
+				local pos = getTreeAnchorPosition(tree)
+				if pos then
+					local distance = root and (pos - root.Position).Magnitude or lp:DistanceFromCharacter(pos)
+					if distance and distance <= chopRange then
+						table.insert(candidates, {tree = tree, dist = distance})
+					end
 				end
 			end
 		end
@@ -600,19 +675,48 @@ local BringTab = Window:CreateTab("Bring Stuff", "")
 
 local Categories = {
 	Fuel = {"Log","Chair","Biofuel","Coal","Purple Fur Tuft","Fuel Canister","Oil Barrel"},
-	Log = {"Log"},
 	Ammo = {"Revolver Ammo","Rifle Ammo","Shotgun Ammo"},
 	Scrap = {"Bolt","Sheet Metal","UFO Junk","UFO Component","Broken Fan","Old Radio","Gears","Broken Microwave","Tyre","Metal Chair","Old Car Engine","Washing Machine","Cultist Experiment","Cultist Prototype","UFO Scrap"},
 	Food = {"Carrot","Corn","Pumpkin","Berry","Apple","Morsel","Cooked Morsel","Steak","Cooked Steak","Ribs","Cooked Ribs","Cake","Chili","Stew","Hearty Stew","Meat Sandwich","Seafood Chowder","Steak Dinner","Pumpkin Soup","BBQ Ribs","Carrot Cake","Jar o' Jelly","Candy Apple","Candy Corn","Pumpkin Pie","Cotton Candy","Turkey Leg","Cooked Turkey Leg","Stuffing","Sweet Potato","Turkey Legs","Berry Juice","Casserole","Corn on the Cob","Stuffing Bowl","Roast Turkey","Stuffed Peppers","Sweet Potato Pie","Spicy Swordfish","Hearty Thanksgiving Meal"},
+	Fish = {"Mackerel","Cooked Mackerel","Salmon","Cooked Salmon","Clownfish","Cooked Clownfish","Jellyfish","Char","Cooked Char","Eel","Cooked Eel","Swordfish","Cooked Swordfish","Shark","Cooked Shark","Lava Eel","Cooked Lava Eel","Lionfish","Cooked Lionfish"},
+	Seeds = {"Chili Seeds","Flower Seeds","Berry Seeds","Firefly Seeds","Dripleaf Seeds","Moonflower Seeds","Stareweed Seeds","Cavevine Seeds","Mandrake Seeds"},
 	WeaponsMelee = {"Spear","Morningstar","Katana","Laser Sword","Ice Sword","Trident","Poison Spear","Infernal Sword","Cultist King Mace","Obsidiron Hammer","Scythe","Vampire Scythe"},
 	WeaponsRanged = {"Revolver","Rifle","Tactical Shotgun","Snowball","Frozen Shuriken","Kunai","Ray Gun","Laser Cannon","Flamethrower","Blowpipe","Admin Gun","Friendly Gun","Crossbow","Wildfire","Infernal Crossbow","Witch Potion","Bouncing Blade","Air Rifle"},
+	Armor = {"Leather Body","Poison Armor","Iron Body","Thorn Body","Riot Shield","Alien Armor","Obsidiron Body","Vampire Cloak"},
+	Warm = {"Earmuffs","Beanie","Arctic Fox Hat","Polar Bear Hat","Mammoth Helmet"},
+	Boots = {"Frog Boots","Obsidiron Boots"},
+	Pelts = {"Bunny Foot","Wolf Pelt","Alpha Wolf Pelt","Bear Pelt","Arctic Fox Pelt","Polar Bear Pelt","Mammoth Tusk","Scorpion Shell","Cultist King Antler"},
+	Keys = {"Red Key","Blue Key","Yellow Key","Grey Key","Frog Key"},
 	Materials = {"Wood","Scrap","Cultist Gem","Forest Gem","Forest Gem Fragment","Mossy Coin","Flower","Sapling","Sacrifice Totem","Meteor Shard","Gold Shard","Raw Obsidiron Ore","Raw Obsidiron Ore (Shard)","Scalding Obsidiron Ingot","Obsidiron Ingot","Obsidiron Crystals"},
 	Healing = {"Bandage","Medkit","Cake","Hearty Stew","BBQ Ribs","Carrot Cake","Jar o' Jelly"},
-	Tools = {"Hammer","Paint Brush"}
+	Anvils = {"Anvil Front","Anvil Back","Anvil Base","Meteor Anvil Front","Meteor Anvil Back","Meteor Anvil Base"},
+	Potions = {"Dripleaf","Moonflower Bulb","Stareweed Petal","Cave Vine Flower","Mandrake"},
+	Blueprints = {"Crafting Blueprint","Defense Blueprint","Furniture Blueprint","Obsidiron Chest Blueprint","Halloween Blueprint"},
+	Tools = {"Hammer","Paint Brush"},
+	Corpses = {"Cultist Corpse","Crossbow Cultist Corpse","Juggernaut Cultist Corpse","Cultist King Corpse","Alien Corpse","Elite Alien Corpse","Wolf Corpse","Alpha Wolf Corpse","Bear Corpse"}
 }
 
 local AllowedCategories = {
-	"Fuel", "Log", "Ammo", "Scrap", "Food", "WeaponsMelee", "WeaponsRanged", "Materials", "Healing", "Tools"
+	"Fuel",
+	"Ammo",
+	"Scrap",
+	"Food",
+	"Fish",
+	"Seeds",
+	"WeaponsMelee",
+	"WeaponsRanged",
+	"Armor",
+	"Warm",
+	"Boots",
+	"Pelts",
+	"Keys",
+	"Materials",
+	"Healing",
+	"Anvils",
+	"Potions",
+	"Blueprints",
+	"Tools",
+	"Corpses"
 }
 
 local SpeedRates = {
@@ -1232,7 +1336,7 @@ local function startExploreLoop()
 
 		local dAngle = exploreSpeed * dt
 		exploreAngle = exploreAngle + dAngle
-		exploreRadius = exploreRadius + (15 * (dAngle / (math.pi * 2)))
+		exploreRadius = exploreRadius + (50 * (dAngle / (math.pi * 2)))
 
 		local x = math.cos(exploreAngle) * exploreRadius
 		local z = math.sin(exploreAngle) * exploreRadius
