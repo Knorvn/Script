@@ -1,4 +1,4 @@
-local CoinGifts = {
+return {
     ["nil1"] = 50,
     ["nil2"] = 100,
     ["nil3"] = 200,
