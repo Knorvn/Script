@@ -586,7 +586,7 @@ PlayerTab:CreateToggle({
 })
 
 --// VIP SYSTEM
-local VIPPrice = 1000
+local VIPPrice = 300
 local VIPPurchased = false
 
 local function Base64Encode(Data)
@@ -705,7 +705,7 @@ end)
 VIPTab:CreateSection("👑 VIP Shop")
 
 VIPTab:CreateButton({
-    Name = "👑 VIP [1000 Coin]",
+    Name = "👑 VIP [300 Coin]",
     Callback = function()
         if VIPPurchased then
             OpenVIP()
