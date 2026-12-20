@@ -1,0 +1,353 @@
+local Library = loadstring(game:HttpGet(
+    "https://pastefy.app/5rf8K5Jq/raw"
+))()
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Player = Players.LocalPlayer
+
+-- WINDOW
+local Window = Library:CreateWindow({
+    Name = "Elemental Powers Tycoon Scripts - KnorDev",
+    Image = "",
+    ToggleImage = ""
+})
+
+local SkillTab = Window:CreateTab("⚡ Skill", "")
+local ItemTab = Window:CreateTab("🎒 Item", "")
+local PlayerTab = Window:CreateTab("🏃 Player", "")
+
+-- =====================================
+-- REMOTE
+-- =====================================
+
+local function SendEquip(Action, ItemName)
+    if game.PlaceId ~= 10253248401 then
+        warn("Wrong game!")
+        return
+    end
+
+    local Remote = ReplicatedStorage:FindFirstChild("RemoteEvent")
+
+    if not Remote then
+        warn("RemoteEvent not found!")
+        return
+    end
+
+    Remote:FireServer(Action, ItemName)
+end
+
+-- =====================================
+-- SKILL DATA
+-- =====================================
+
+local Powers = {
+    {
+        Name = "🦔 Super Sonic",
+        Skills = {
+            "Rebound Blast",
+            "Super Sonic Wave",
+            "Rebound Teleport",
+            "Sonic Boom",
+            "Sonic Twister",
+            "Sonic Barrage"
+        }
+    },
+    {
+        Name = "🌊 Water",
+        Skills = {
+            "Atlan's Trident", "Bubbles", "Bubble Dash",
+            "Aqua Trident", "Water Beam", "Big Tsunami"
+        }
+    },
+    {
+        Name = "🤖 Technology",
+        Skills = {
+            "Hyper Sword", "Phonton Blast", "Twin-Photon Blash",
+            "Tesla Turret", "Orbital", "Tesseract", "Hyper Slash"
+        }
+    },
+    {
+        Name = "✨ Light",
+        Skills = {
+            "Light Saber", "Light Ball", "Light Orbs",
+            "Blinding Light", "Shooting Star", "Light Speed", "Light Beam"
+        }
+    },
+    {
+        Name = "⏳ Time",
+        Skills = {
+            "Time Scepter", "Temporal Gate", "Warp Barrage",
+            "Tempo Beam", "Time Trap", "Warp Bomb", "Grand Clock"
+        }
+    },
+    {
+        Name = "☠️ Venom",
+        Skills = {
+            "Venom Blade", "Poison Bullet", "Acid Rain",
+            "Venom Stream", "Hardened Venom", "Poison Demon", "Bubbling Venom"
+        }
+    },
+    {
+        Name = "😈 Devil",
+        Skills = {
+            "Devil Sword", "Evil Bullet", "Fangs Barrage",
+            "Evil Flash", "Demon Orb", "Demon Lock", "Dark Tsunami"
+        }
+    },
+    {
+        Name = "⚡ Thunder",
+        Skills = {
+            "Thunder Staff", "Bolt", "Barrage",
+            "Discharge", "Flying Nimbus", "Lighting Strike", "Storm"
+        }
+    },
+    {
+        Name = "💀 Bone",
+        Skills = {
+            "Bone Scythe", "Blaster", "Bones Barrage",
+            "Flying Bone", "Bone Surge", "Twin Blasters", "Judgement Blast"
+        }
+    },
+    {
+        Name = "🌑 Darkness",
+        Skills = {
+            "Shadow Sword", "Unseen Hands", "Unseen Barrage",
+            "Dark Duo", "Abyss", "Dark Hold", "Dark Arc"
+        }
+    },
+    {
+        Name = "🌳 Nature",
+        Skills = {
+            "Christmas Tree Sword", "Plantoid", "Spore Bombs",
+            "Nature's Blessing", "Nuclear Spore", "Pine Burst", "Nature's Wrath"
+        }
+    },
+    {
+        Name = "🪨 Earth",
+        Skills = {
+            "Tectonic Hamer", "Stone Throw", "Rocks Barrage",
+            "Large Boulder", "Burrow", "Stone Henge", "Earth Spikes"
+        }
+    },
+    {
+        Name = "❄️ Ice",
+        Skills = {
+            "Frost Staff", "Frost Fire Ball", "Ice Disk",
+            "Frost Fire Ball", "Snow Ball", "Ultracold Aura", "Ice Spikes"
+        }
+    },
+    {
+        Name = "🔥 Fire",
+        Skills = {
+            "Fire Sword", "Fire Ball", "Fire Fly",
+            "Fire Bomb", "Comet", "Combust", "Fire Shower"
+        }
+    },
+    {
+        Name = "🌀 Gravity",
+        Skills = {
+            "Gravity Katana", "Heavy Infliction", "Tectonic Barrage",
+            "Gravity Orb", "Tectonic Burst", "Zero Gravity", "Gravity Globe"
+        }
+    },
+    {
+        Name = "💎 Crystal",
+        Skills = {
+            "Crystal Cleaver", "Crystal Mine", "Energy Crash",
+            "Energy Crown", "Crystal Eruption", "Energy Crystal", "Crystal Surge"
+        }
+    },
+    {
+        Name = "🌌 Space",
+        Skills = {
+            "Space Gun", "Blackhole Orb", "Moon Splitter",
+            "Asteroid Belt", "Meteor Jam", "Cosmic Remote", "Space Saucer"
+        }
+    },
+    {
+        Name = "🌋 Lava",
+        Skills = {
+            "Lava Katana", "Lava Ball", "Magam Fists",
+            "Lava Dash", "Volcano Sentry", "Magma Spikes", "Nibiru"
+        }
+    }
+}
+
+-- =====================================
+-- SKILL TAB
+-- =====================================
+
+SkillTab:CreateSection("🎯 Select Skill")
+
+SkillTab:CreateParagraph({
+    Title = "KnorDev Skill Changer",
+    Content = "Select a skill to equip."
+})
+
+for _, Element in ipairs(Powers) do
+    SkillTab:CreateSection(Element.Name)
+
+    for _, Skill in ipairs(Element.Skills) do
+        SkillTab:CreateButton({
+            Name = "⚔️ " .. Skill,
+            Callback = function()
+                SendEquip("equip_mystery_spell", Skill)
+            end
+        })
+    end
+end
+
+-- =====================================
+-- ITEM TAB
+-- =====================================
+
+local Items = {
+    "Dark Flames",
+    "Draedon's Tech",
+    "Plasma Orne",
+    "Red Saucer",
+    "Undead Staff",
+    "Elysian Beam",
+    "Bubble Flail",
+    "Poison Serpent",
+    "Cruel Sun",
+    "The Void",
+    "Sonar",
+    "Nuclear Strike",
+    "Cosmic Anvil"
+}
+
+ItemTab:CreateSection("🎒 Select Item")
+
+ItemTab:CreateParagraph({
+    Title = "KnorDev Item Changer",
+    Content = "Select an item to equip."
+})
+
+for _, Item in ipairs(Items) do
+    ItemTab:CreateButton({
+        Name = "🎁 " .. Item,
+        Callback = function()
+            SendEquip("equip_mystery_spell", Item)
+        end
+    })
+end
+
+-- =====================================
+-- PLAYER TAB
+-- =====================================
+
+local SpeedValue = 16
+local JumpValue = 50
+
+local Character
+local Humanoid
+
+local function ApplyMovement()
+    if Humanoid and Humanoid.Parent then
+        Humanoid.WalkSpeed = SpeedValue
+        Humanoid.UseJumpPower = true
+        Humanoid.JumpPower = JumpValue
+    end
+end
+
+local function SetupCharacter(Char)
+    Character = Char
+    Humanoid = Char:WaitForChild("Humanoid")
+
+    task.wait(0.15)
+    ApplyMovement()
+end
+
+if Player.Character then
+    task.spawn(SetupCharacter, Player.Character)
+end
+
+Player.CharacterAdded:Connect(SetupCharacter)
+
+PlayerTab:CreateSection("🏃 Movement")
+
+PlayerTab:CreateSlider({
+    Name = "WalkSpeed",
+    Range = {0, 300},
+    Increment = 1,
+    Suffix = " WS",
+    CurrentValue = 16,
+
+    Callback = function(Value)
+        SpeedValue = Value
+        ApplyMovement()
+    end
+})
+
+PlayerTab:CreateSlider({
+    Name = "Jump Power",
+    Range = {0, 300},
+    Increment = 1,
+    Suffix = " JP",
+    CurrentValue = 50,
+
+    Callback = function(Value)
+        JumpValue = Value
+        ApplyMovement()
+    end
+})
+
+-- =====================================
+-- NOCLIP
+-- =====================================
+
+PlayerTab:CreateSection("👻 Character")
+
+local NoclipEnabled = false
+local NoclipConnection
+local CollisionCache = {}
+
+local function RestoreCollision()
+    for Part, Original in pairs(CollisionCache) do
+        if Part and Part.Parent then
+            Part.CanCollide = Original
+        end
+    end
+
+    table.clear(CollisionCache)
+end
+
+PlayerTab:CreateToggle({
+    Name = "Noclip",
+    CurrentValue = false,
+
+    Callback = function(Value)
+        NoclipEnabled = Value
+
+        if NoclipConnection then
+            NoclipConnection:Disconnect()
+            NoclipConnection = nil
+        end
+
+        if Value then
+            NoclipConnection = RunService.Stepped:Connect(function()
+                if not NoclipEnabled or not Character then
+                    return
+                end
+
+                for _, Part in ipairs(Character:GetDescendants()) do
+                    if Part:IsA("BasePart") then
+                        if CollisionCache[Part] == nil then
+                            CollisionCache[Part] = Part.CanCollide
+                        end
+
+                        Part.CanCollide = false
+                    end
+                end
+            end)
+        else
+            RestoreCollision()
+        end
+    end
+})
+
+print("KnorDev Hub Loaded Successfully!")
