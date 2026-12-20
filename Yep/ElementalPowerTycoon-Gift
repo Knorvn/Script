@@ -1,6 +1,6 @@
 return {
     ["nil1"] = 50,
-    ["nil2"] = 100,
+    ["hoanglenhannam"] = 150,
     ["nil3"] = 200,
     ["nil4"] = 300
 }
