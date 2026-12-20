@@ -1,0 +1,552 @@
+
+--// KnorDev - ElementalPowerTycoon - Free
+
+local Library = loadstring(game:HttpGet(
+    "https://pastefy.app/5rf8K5Jq/raw"
+))()
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+--// WINDOW
+local Window = Library:CreateWindow({
+    Name = "KnorDev - ElementalPowerTycoon - Free",
+    Image = "",
+    ToggleImage = ""
+})
+
+local SkillTab = Window:CreateTab("⚡ Skill", "")
+local ItemTab = Window:CreateTab("🎒 Item", "")
+local PlayerTab = Window:CreateTab("🏃 Player", "")
+
+--// COIN SYSTEM
+local Coins = 0
+local OwnedSkills = {}
+local OwnedItems = {}
+local UsedCodes = {}
+
+local function AddCoins(amount)
+    Coins = Coins + amount
+end
+
+--// COIN DISPLAY
+local CoinGui = Instance.new("ScreenGui")
+CoinGui.Name = "KnorDevCoinDisplay"
+CoinGui.ResetOnSpawn = false
+CoinGui.Parent = PlayerGui
+
+local CoinLabel = Instance.new("TextLabel")
+CoinLabel.Name = "CoinLabel"
+CoinLabel.Size = UDim2.new(0, 150, 0, 38)
+CoinLabel.Position = UDim2.new(1, -165, 0, 15)
+CoinLabel.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+CoinLabel.BackgroundTransparency = 0.1
+CoinLabel.BorderSizePixel = 0
+CoinLabel.TextColor3 = Color3.fromRGB(100, 255, 130)
+CoinLabel.TextSize = 17
+CoinLabel.Font = Enum.Font.GothamBold
+CoinLabel.Text = "🪙 Coin: 0"
+CoinLabel.Parent = CoinGui
+
+local CoinCorner = Instance.new("UICorner")
+CoinCorner.CornerRadius = UDim.new(0, 8)
+CoinCorner.Parent = CoinLabel
+
+local function UpdateCoin()
+    CoinLabel.Text = "🪙 Coin: " .. Coins
+end
+
+--// PASSIVE COIN
+task.spawn(function()
+    while task.wait(10) do
+        AddCoins(1)
+        UpdateCoin()
+    end
+end)
+
+--// REMOTE
+local Remote = ReplicatedStorage:FindFirstChild("RemoteEvent")
+
+local function Equip(Name)
+    if not Remote then
+        warn("[KnorDev] RemoteEvent not found!")
+        return false
+    end
+
+    local Success, Error = pcall(function()
+        Remote:FireServer("equip_mystery_spell", Name)
+    end)
+
+    if not Success then
+        warn("[KnorDev] Equip error:", Error)
+        return false
+    end
+
+    return true
+end
+
+--// PURCHASE FUNCTION
+local function PurchaseSkill(Name, Price)
+    if OwnedSkills[Name] then
+        Equip(Name)
+        return
+    end
+
+    if Coins < Price then
+        warn("[KnorDev] Not enough Coins!")
+        return
+    end
+
+    if Equip(Name) then
+        Coins = Coins - Price
+        OwnedSkills[Name] = true
+        UpdateCoin()
+        print("[KnorDev] Purchased:", Name)
+    end
+end
+
+local function PurchaseItem(Name, Price)
+    if OwnedItems[Name] then
+        Equip(Name)
+        return
+    end
+
+    if Coins < Price then
+        warn("[KnorDev] Not enough Coins!")
+        return
+    end
+
+    if Equip(Name) then
+        Coins = Coins - Price
+        OwnedItems[Name] = true
+        UpdateCoin()
+        print("[KnorDev] Purchased:", Name)
+    end
+end
+
+--// SKILL DATA
+local Powers = {
+    {
+        Name = "🦔 Super Sonic",
+        Skills = {
+            "Rebound Blast",
+            "Super Sonic Wave",
+            "Rebound Teleport",
+            "Sonic Boom",
+            "Sonic Twister",
+            "Sonic Barrage"
+        }
+    },
+    {
+        Name = "🌊 Water",
+        Skills = {
+            "Atlan's Trident", "Bubbles", "Bubble Dash",
+            "Aqua Trident", "Water Beam", "Big Tsunami"
+        }
+    },
+    {
+        Name = "🤖 Technology",
+        Skills = {
+            "Hyper Sword", "Phonton Blast", "Twin-Photon Blash",
+            "Tesla Turret", "Orbital", "Tesseract", "Hyper Slash"
+        }
+    },
+    {
+        Name = "✨ Light",
+        Skills = {
+            "Light Saber", "Light Ball", "Light Orbs",
+            "Blinding Light", "Shooting Star", "Light Speed", "Light Beam"
+        }
+    },
+    {
+        Name = "⏳ Time",
+        Skills = {
+            "Time Scepter", "Temporal Gate", "Warp Barrage",
+            "Tempo Beam", "Time Trap", "Warp Bomb", "Grand Clock"
+        }
+    },
+    {
+        Name = "☠️ Venom",
+        Skills = {
+            "Venom Blade", "Poison Bullet", "Acid Rain",
+            "Venom Stream", "Hardened Venom", "Poison Demon", "Bubbling Venom"
+        }
+    },
+    {
+        Name = "😈 Devil",
+        Skills = {
+            "Devil Sword", "Evil Bullet", "Fangs Barrage",
+            "Evil Flash", "Demon Orb", "Demon Lock", "Dark Tsunami"
+        }
+    },
+    {
+        Name = "⚡ Thunder",
+        Skills = {
+            "Thunder Staff", "Bolt", "Barrage",
+            "Discharge", "Flying Nimbus", "Lighting Strike", "Storm"
+        }
+    },
+    {
+        Name = "💀 Bone",
+        Skills = {
+            "Bone Scythe", "Blaster", "Bones Barrage",
+            "Flying Bone", "Bone Surge", "Twin Blasters", "Judgement Blast"
+        }
+    },
+    {
+        Name = "🌑 Darkness",
+        Skills = {
+            "Shadow Sword", "Unseen Hands", "Unseen Barrage",
+            "Dark Duo", "Abyss", "Dark Hold", "Dark Arc"
+        }
+    },
+    {
+        Name = "🌳 Nature",
+        Skills = {
+            "Christmas Tree Sword", "Plantoid", "Spore Bombs",
+            "Nature's Blessing", "Nuclear Spore", "Pine Burst", "Nature's Wrath"
+        }
+    },
+    {
+        Name = "🪨 Earth",
+        Skills = {
+            "Tectonic Hamer", "Stone Throw", "Rocks Barrage",
+            "Large Boulder", "Burrow", "Stone Henge", "Earth Spikes"
+        }
+    },
+    {
+        Name = "❄️ Ice",
+        Skills = {
+            "Frost Staff", "Frost Fire Ball", "Ice Disk",
+            "Frost Fire Ball", "Snow Ball", "Ultracold Aura", "Ice Spikes"
+        }
+    },
+    {
+        Name = "🔥 Fire",
+        Skills = {
+            "Fire Sword", "Fire Ball", "Fire Fly",
+            "Fire Bomb", "Comet", "Combust", "Fire Shower"
+        }
+    },
+    {
+        Name = "🌀 Gravity",
+        Skills = {
+            "Gravity Katana", "Heavy Infliction", "Tectonic Barrage",
+            "Gravity Orb", "Tectonic Burst", "Zero Gravity", "Gravity Globe"
+        }
+    },
+    {
+        Name = "💎 Crystal",
+        Skills = {
+            "Crystal Cleaver", "Crystal Mine", "Energy Crash",
+            "Energy Crown", "Crystal Eruption", "Energy Crystal", "Crystal Surge"
+        }
+    },
+    {
+        Name = "🌌 Space",
+        Skills = {
+            "Space Gun", "Blackhole Orb", "Moon Splitter",
+            "Asteroid Belt", "Meteor Jam", "Cosmic Remote", "Space Saucer"
+        }
+    },
+    {
+        Name = "🌋 Lava",
+        Skills = {
+            "Lava Katana", "Lava Ball", "Magam Fists",
+            "Lava Dash", "Volcano Sentry", "Magma Spikes", "Nibiru"
+        }
+    }
+}
+
+--// SKILL TAB
+SkillTab:CreateSection("🪙 Coin")
+SkillTab:CreateParagraph({
+    Title = "Coin System",
+    Content = "Earn 1 Coin every 10 seconds. Live balance is displayed at the top-right."
+})
+
+SkillTab:CreateSection("🎯 Select Skill")
+
+for _, Element in ipairs(Powers) do
+    SkillTab:CreateSection(Element.Name)
+
+    for _, Skill in ipairs(Element.Skills) do
+        local Price = 15
+
+        if Element.Name == "🦔 Super Sonic"
+        or Element.Name == "🌊 Water" then
+            Price = 25
+        end
+
+        SkillTab:CreateButton({
+            Name = "⚔️ " .. Skill .. " [" ..
+                (OwnedSkills[Skill] and "FREE" or Price .. " Coin") .. "]",
+
+            Callback = function()
+                PurchaseSkill(Skill, Price)
+            end
+        })
+    end
+end
+
+--// ITEM DATA
+local Items = {
+    {Name = "Dark Flames", Price = 10},
+    {Name = "Draedon's Tech", Price = 12},
+    {Name = "Plasma Orne", Price = 15},
+    {Name = "Red Saucer", Price = 17},
+    {Name = "Undead Staff", Price = 25},
+    {Name = "Elysian Beam", Price = 30},
+    {Name = "Bubble Flail", Price = 40},
+    {Name = "Poison Serpent", Price = 40},
+    {Name = "Cruel Sun", Price = 150},
+    {Name = "The Void", Price = 67},
+    {Name = "Sonar", Price = 45},
+    {Name = "Nuclear Strike", Price = 100},
+    {Name = "Cosmic Anvil", Price = 100}
+}
+
+--// ITEM TAB
+ItemTab:CreateSection("🎒 Select Item")
+
+ItemTab:CreateParagraph({
+    Title = "Item Shop",
+    Content = "Items you already own become FREE."
+})
+
+for _, Item in ipairs(Items) do
+    ItemTab:CreateButton({
+        Name = "🎁 " .. Item.Name .. " [" ..
+            (OwnedItems[Item.Name] and "FREE" or Item.Price .. " Coin") .. "]",
+
+        Callback = function()
+            PurchaseItem(Item.Name, Item.Price)
+        end
+    })
+end
+
+--// CODE GUI
+local CodeFrame = Instance.new("Frame")
+CodeFrame.Name = "CodeFrame"
+CodeFrame.Size = UDim2.new(0, 280, 0, 165)
+CodeFrame.Position = UDim2.new(0.5, -140, 0.5, -82)
+CodeFrame.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
+CodeFrame.Visible = false
+CodeFrame.Parent = CoinGui
+
+local FrameCorner = Instance.new("UICorner")
+FrameCorner.CornerRadius = UDim.new(0, 10)
+FrameCorner.Parent = CodeFrame
+
+local CodeTitle = Instance.new("TextLabel")
+CodeTitle.Size = UDim2.new(1, -20, 0, 35)
+CodeTitle.Position = UDim2.new(0, 10, 0, 5)
+CodeTitle.BackgroundTransparency = 1
+CodeTitle.Text = "KnorDev - Redeem Code"
+CodeTitle.TextColor3 = Color3.fromRGB(100, 255, 130)
+CodeTitle.Font = Enum.Font.GothamBold
+CodeTitle.TextSize = 16
+CodeTitle.Parent = CodeFrame
+
+local CodeBox = Instance.new("TextBox")
+CodeBox.Size = UDim2.new(1, -30, 0, 38)
+CodeBox.Position = UDim2.new(0, 15, 0, 48)
+CodeBox.BackgroundColor3 = Color3.fromRGB(38, 38, 45)
+CodeBox.TextColor3 = Color3.new(1, 1, 1)
+CodeBox.PlaceholderText = "Enter code..."
+CodeBox.PlaceholderColor3 = Color3.fromRGB(160, 160, 160)
+CodeBox.Font = Enum.Font.Gotham
+CodeBox.TextSize = 14
+CodeBox.ClearTextOnFocus = false
+CodeBox.Text = ""
+CodeBox.Parent = CodeFrame
+
+local BoxCorner = Instance.new("UICorner")
+BoxCorner.CornerRadius = UDim.new(0, 7)
+BoxCorner.Parent = CodeBox
+
+local RedeemButton = Instance.new("TextButton")
+RedeemButton.Size = UDim2.new(0.55, -10, 0, 32)
+RedeemButton.Position = UDim2.new(0, 15, 0, 105)
+RedeemButton.BackgroundColor3 = Color3.fromRGB(35, 150, 75)
+RedeemButton.Text = "Redeem"
+RedeemButton.TextColor3 = Color3.new(1, 1, 1)
+RedeemButton.Font = Enum.Font.GothamBold
+RedeemButton.TextSize = 14
+RedeemButton.Parent = CodeFrame
+
+local RedeemCorner = Instance.new("UICorner")
+RedeemCorner.CornerRadius = UDim.new(0, 7)
+RedeemCorner.Parent = RedeemButton
+
+local CloseButton = Instance.new("TextButton")
+CloseButton.Size = UDim2.new(0.45, -10, 0, 32)
+CloseButton.Position = UDim2.new(0.55, 5, 0, 105)
+CloseButton.BackgroundColor3 = Color3.fromRGB(120, 45, 45)
+CloseButton.Text = "Close"
+CloseButton.TextColor3 = Color3.new(1, 1, 1)
+CloseButton.Font = Enum.Font.GothamBold
+CloseButton.TextSize = 14
+CloseButton.Parent = CodeFrame
+
+local CloseCorner = Instance.new("UICorner")
+CloseCorner.CornerRadius = UDim.new(0, 7)
+CloseCorner.Parent = CloseButton
+
+local function RedeemCode()
+    local Code = CodeBox.Text
+
+    if UsedCodes[Code] then
+        warn("[KnorDev] This code has already been used!")
+        return
+    end
+
+    local Rewards = {
+        ["KnorSigma"] = 20,
+        ["KnorDev"] = 20,
+        ["Free"] = 10
+    }
+
+    local Reward = Rewards[Code]
+
+    if not Reward then
+        warn("[KnorDev] Invalid code!")
+        return
+    end
+
+    UsedCodes[Code] = true
+    AddCoins(Reward)
+    UpdateCoin()
+
+    print("[KnorDev] Redeemed:", Code, "+" .. Reward .. " Coins")
+    CodeBox.Text = ""
+    CodeFrame.Visible = false
+end
+
+RedeemButton.MouseButton1Click:Connect(RedeemCode)
+
+CloseButton.MouseButton1Click:Connect(function()
+    CodeFrame.Visible = false
+end)
+
+--// PLAYER TAB
+PlayerTab:CreateSection("🎁 Redeem")
+
+PlayerTab:CreateButton({
+    Name = "🎟️ Code",
+    Callback = function()
+        CodeFrame.Visible = true
+    end
+})
+
+--// MOVEMENT
+local SpeedValue = 16
+local JumpValue = 50
+local Character
+local Humanoid
+
+local function ApplyMovement()
+    if Humanoid and Humanoid.Parent then
+        Humanoid.WalkSpeed = SpeedValue
+        Humanoid.UseJumpPower = true
+        Humanoid.JumpPower = JumpValue
+    end
+end
+
+local function SetupCharacter(Char)
+    Character = Char
+    Humanoid = Char:WaitForChild("Humanoid")
+    task.wait(0.15)
+    ApplyMovement()
+end
+
+if Player.Character then
+    task.spawn(SetupCharacter, Player.Character)
+end
+
+Player.CharacterAdded:Connect(SetupCharacter)
+
+PlayerTab:CreateSection("🏃 Movement")
+
+PlayerTab:CreateSlider({
+    Name = "WalkSpeed",
+    Range = {0, 300},
+    Increment = 1,
+    Suffix = " WS",
+    CurrentValue = 16,
+    Callback = function(Value)
+        SpeedValue = Value
+        ApplyMovement()
+    end
+})
+
+PlayerTab:CreateSlider({
+    Name = "Jump Power",
+    Range = {0, 300},
+    Increment = 1,
+    Suffix = " JP",
+    CurrentValue = 50,
+    Callback = function(Value)
+        JumpValue = Value
+        ApplyMovement()
+    end
+})
+
+--// NOCLIP
+PlayerTab:CreateSection("👻 Character")
+
+local NoclipEnabled = false
+local NoclipConnection
+local CollisionCache = {}
+
+local function RestoreCollision()
+    for Part, Original in pairs(CollisionCache) do
+        if Part and Part.Parent then
+            Part.CanCollide = Original
+        end
+    end
+
+    table.clear(CollisionCache)
+end
+
+PlayerTab:CreateToggle({
+    Name = "Noclip",
+    CurrentValue = false,
+
+    Callback = function(Value)
+        NoclipEnabled = Value
+
+        if NoclipConnection then
+            NoclipConnection:Disconnect()
+            NoclipConnection = nil
+        end
+
+        if Value then
+            NoclipConnection = RunService.Stepped:Connect(function()
+                if not NoclipEnabled or not Character then
+                    return
+                end
+
+                for _, Part in ipairs(Character:GetDescendants()) do
+                    if Part:IsA("BasePart") then
+                        if CollisionCache[Part] == nil then
+                            CollisionCache[Part] = Part.CanCollide
+                        end
+
+                        Part.CanCollide = false
+                    end
+                end
+            end)
+        else
+            RestoreCollision()
+        end
+    end
+})
+
+UpdateCoin()
+
+print("[KnorDev] ElementalPowerTycoon Free Loaded!")
