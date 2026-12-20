@@ -59,6 +59,90 @@ local function UpdateCoin()
     CoinLabel.Text = "Coin: " .. Coins
 end
 
+--// GITHUB COIN GIFT SYSTEM
+
+local HttpService = game:GetService("HttpService")
+
+local GiftURL = "https://raw.githubusercontent.com/Knorvn/Script/refs/heads/main/Yep/ElementalPowerTycoon-Gift"
+
+local ClaimedFile = "KnorDev_ClaimedGifts.json"
+local ClaimedGifts = {}
+
+-- Load claimed data
+if isfile and readfile then
+    pcall(function()
+        if isfile(ClaimedFile) then
+            ClaimedGifts = HttpService:JSONDecode(
+                readfile(ClaimedFile)
+            )
+        end
+    end)
+end
+
+local function SaveClaimed()
+    if writefile then
+        pcall(function()
+            writefile(
+                ClaimedFile,
+                HttpService:JSONEncode(ClaimedGifts)
+            )
+        end)
+    end
+end
+
+local function CheckGift()
+    local Success, Gifts = pcall(function()
+        local Source = game:HttpGet(GiftURL)
+        local Loader = loadstring(Source)
+
+        assert(Loader, "Invalid gift file")
+
+        local Data = Loader()
+
+        assert(type(Data) == "table", "Invalid gift data")
+
+        return Data
+    end)
+
+    if not Success then
+        warn("[KnorDev] Cannot load GitHub gifts:", Gifts)
+        return
+    end
+
+    local UserId = tostring(Player.UserId)
+
+    if ClaimedGifts[UserId] then
+        print("[KnorDev] Gift already claimed!")
+        return
+    end
+
+    local Reward = Gifts[Player.Name]
+
+    if not Reward then
+        print("[KnorDev] No gift for this player.")
+        return
+    end
+
+    if type(Reward) ~= "number" or Reward <= 0 then
+        warn("[KnorDev] Invalid gift amount!")
+        return
+    end
+
+    -- Mark claimed
+    ClaimedGifts[UserId] = true
+    SaveClaimed()
+
+    AddCoins(Reward)
+    UpdateCoin()
+
+    print("[KnorDev] Gift received: +" .. Reward .. " Coins")
+end
+
+task.spawn(function()
+    task.wait(3)
+    CheckGift()
+end)
+
 --// PASSIVE COIN: 1 COIN / 5 SECONDS
 task.spawn(function()
     while task.wait(5) do
