@@ -1,0 +1,6 @@
+local CoinGifts = {
+    ["nil1"] = 50,
+    ["nil2"] = 100,
+    ["nil3"] = 200,
+    ["nil4"] = 300
+}
