@@ -22,6 +22,7 @@ local Window = Library:CreateWindow({
 local SkillTab = Window:CreateTab("⚡ Skill", "")
 local ItemTab = Window:CreateTab("🎒 Item", "")
 local PlayerTab = Window:CreateTab("🏃 Player", "")
+local VIPTab = Window:CreateTab("👑 Buy VIP", "")
 
 --// COIN SYSTEM
 local Coins = 0
@@ -49,22 +50,67 @@ CoinLabel.BorderSizePixel = 0
 CoinLabel.TextColor3 = Color3.fromRGB(100, 255, 130)
 CoinLabel.TextSize = 17
 CoinLabel.Font = Enum.Font.GothamBold
-CoinLabel.Text = "🪙 Coin: 0"
+CoinLabel.Text = "Coin: 0"
 CoinLabel.Parent = CoinGui
 
-local CoinCorner = Instance.new("UICorner")
-CoinCorner.CornerRadius = UDim.new(0, 8)
-CoinCorner.Parent = CoinLabel
+Instance.new("UICorner", CoinLabel).CornerRadius = UDim.new(0, 8)
 
 local function UpdateCoin()
-    CoinLabel.Text = "🪙 Coin: " .. Coins
+    CoinLabel.Text = "Coin: " .. Coins
 end
 
---// PASSIVE COIN
+--// PASSIVE COIN: 1 COIN / 5 SECONDS
 task.spawn(function()
-    while task.wait(10) do
+    while task.wait(5) do
         AddCoins(1)
         UpdateCoin()
+    end
+end)
+
+--// KILL REWARD: 5 COINS / KILL
+local KillStats = {}
+local KillConnections = {}
+
+local function WatchKillStat(Value)
+    if KillStats[Value] ~= nil then
+        return
+    end
+
+    KillStats[Value] = Value.Value
+
+    local Connection = Value:GetPropertyChangedSignal("Value"):Connect(function()
+        local OldValue = KillStats[Value]
+        local NewValue = Value.Value
+
+        KillStats[Value] = NewValue
+
+        if NewValue > OldValue then
+            local Earned = (NewValue - OldValue) * 5
+            AddCoins(Earned)
+            UpdateCoin()
+
+            print("[KnorDev] Kill Reward: +" .. Earned .. " Coins")
+        end
+    end)
+
+    table.insert(KillConnections, Connection)
+end
+
+task.spawn(function()
+    while task.wait(2) do
+        local Leaderstats = Player:FindFirstChild("leaderstats")
+
+        if Leaderstats then
+            for _, Value in ipairs(Leaderstats:GetChildren()) do
+                if Value:IsA("IntValue") or Value:IsA("NumberValue") then
+                    local Name = string.lower(Value.Name)
+
+                    if Name == "kill" or Name == "kills" then
+                        WatchKillStat(Value)
+                    end
+                end
+            end
+        end
     end
 end)
 
@@ -266,7 +312,7 @@ local Powers = {
 SkillTab:CreateSection("🪙 Coin")
 SkillTab:CreateParagraph({
     Title = "Coin System",
-    Content = "Earn 1 Coin every 10 seconds. Live balance is displayed at the top-right."
+    Content = "Earn 1 Coin every 5 seconds. Each Kill gives 5 Coins."
 })
 
 SkillTab:CreateSection("🎯 Select Skill")
@@ -284,7 +330,7 @@ for _, Element in ipairs(Powers) do
 
         SkillTab:CreateButton({
             Name = "⚔️ " .. Skill .. " [" ..
-                (OwnedSkills[Skill] and "FREE" or Price .. " Coin") .. "]",
+                Price .. " Coin]",
 
             Callback = function()
                 PurchaseSkill(Skill, Price)
@@ -321,7 +367,7 @@ ItemTab:CreateParagraph({
 for _, Item in ipairs(Items) do
     ItemTab:CreateButton({
         Name = "🎁 " .. Item.Name .. " [" ..
-            (OwnedItems[Item.Name] and "FREE" or Item.Price .. " Coin") .. "]",
+            Item.Price .. " Coin]",
 
         Callback = function()
             PurchaseItem(Item.Name, Item.Price)
@@ -338,9 +384,7 @@ CodeFrame.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
 CodeFrame.Visible = false
 CodeFrame.Parent = CoinGui
 
-local FrameCorner = Instance.new("UICorner")
-FrameCorner.CornerRadius = UDim.new(0, 10)
-FrameCorner.Parent = CodeFrame
+Instance.new("UICorner", CodeFrame).CornerRadius = UDim.new(0, 10)
 
 local CodeTitle = Instance.new("TextLabel")
 CodeTitle.Size = UDim2.new(1, -20, 0, 35)
@@ -365,9 +409,7 @@ CodeBox.ClearTextOnFocus = false
 CodeBox.Text = ""
 CodeBox.Parent = CodeFrame
 
-local BoxCorner = Instance.new("UICorner")
-BoxCorner.CornerRadius = UDim.new(0, 7)
-BoxCorner.Parent = CodeBox
+Instance.new("UICorner", CodeBox).CornerRadius = UDim.new(0, 7)
 
 local RedeemButton = Instance.new("TextButton")
 RedeemButton.Size = UDim2.new(0.55, -10, 0, 32)
@@ -379,9 +421,7 @@ RedeemButton.Font = Enum.Font.GothamBold
 RedeemButton.TextSize = 14
 RedeemButton.Parent = CodeFrame
 
-local RedeemCorner = Instance.new("UICorner")
-RedeemCorner.CornerRadius = UDim.new(0, 7)
-RedeemCorner.Parent = RedeemButton
+Instance.new("UICorner", RedeemButton).CornerRadius = UDim.new(0, 7)
 
 local CloseButton = Instance.new("TextButton")
 CloseButton.Size = UDim2.new(0.45, -10, 0, 32)
@@ -393,9 +433,7 @@ CloseButton.Font = Enum.Font.GothamBold
 CloseButton.TextSize = 14
 CloseButton.Parent = CodeFrame
 
-local CloseCorner = Instance.new("UICorner")
-CloseCorner.CornerRadius = UDim.new(0, 7)
-CloseCorner.Parent = CloseButton
+Instance.new("UICorner", CloseButton).CornerRadius = UDim.new(0, 7)
 
 local function RedeemCode()
     local Code = CodeBox.Text
@@ -544,6 +582,147 @@ PlayerTab:CreateToggle({
         else
             RestoreCollision()
         end
+    end
+})
+
+--// VIP SYSTEM
+local VIPPrice = 1000
+local VIPPurchased = false
+
+local function Base64Encode(Data)
+    local Alphabet =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+    local Result = {}
+
+    for i = 1, #Data, 3 do
+        local A = string.byte(Data, i)
+        local B = string.byte(Data, i + 1)
+        local C = string.byte(Data, i + 2)
+
+        local N = A * 65536 + (B or 0) * 256 + (C or 0)
+
+        local I1 = math.floor(N / 262144) % 64 + 1
+        local I2 = math.floor(N / 4096) % 64 + 1
+        local I3 = math.floor(N / 64) % 64 + 1
+        local I4 = N % 64 + 1
+
+        table.insert(Result, Alphabet:sub(I1, I1))
+        table.insert(Result, Alphabet:sub(I2, I2))
+        table.insert(Result, B and Alphabet:sub(I3, I3) or "=")
+        table.insert(Result, C and Alphabet:sub(I4, I4) or "=")
+    end
+
+    return table.concat(Result)
+end
+
+local VIPGui = Instance.new("Frame")
+VIPGui.Size = UDim2.new(0, 290, 0, 185)
+VIPGui.Position = UDim2.new(0.5, -145, 0.5, -92)
+VIPGui.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
+VIPGui.Visible = false
+VIPGui.Parent = CoinGui
+
+Instance.new("UICorner", VIPGui).CornerRadius = UDim.new(0, 10)
+
+local VIPTitle = Instance.new("TextLabel")
+VIPTitle.Size = UDim2.new(1, -20, 0, 35)
+VIPTitle.Position = UDim2.new(0, 10, 0, 5)
+VIPTitle.BackgroundTransparency = 1
+VIPTitle.Text = "KnorDev VIP"
+VIPTitle.TextColor3 = Color3.fromRGB(255, 210, 80)
+VIPTitle.Font = Enum.Font.GothamBold
+VIPTitle.TextSize = 17
+VIPTitle.Parent = VIPGui
+
+local VIPCode = Instance.new("TextBox")
+VIPCode.Size = UDim2.new(1, -30, 0, 38)
+VIPCode.Position = UDim2.new(0, 15, 0, 48)
+VIPCode.BackgroundColor3 = Color3.fromRGB(38, 38, 45)
+VIPCode.TextColor3 = Color3.new(1, 1, 1)
+VIPCode.TextSize = 12
+VIPCode.Font = Enum.Font.Gotham
+VIPCode.ClearTextOnFocus = false
+VIPCode.TextEditable = false
+VIPCode.Text = ""
+VIPCode.Parent = VIPGui
+
+Instance.new("UICorner", VIPCode).CornerRadius = UDim.new(0, 7)
+
+local CopyButton = Instance.new("TextButton")
+CopyButton.Size = UDim2.new(0.45, -10, 0, 32)
+CopyButton.Position = UDim2.new(0, 15, 0, 100)
+CopyButton.BackgroundColor3 = Color3.fromRGB(35, 150, 75)
+CopyButton.Text = "Copy"
+CopyButton.TextColor3 = Color3.new(1, 1, 1)
+CopyButton.Font = Enum.Font.GothamBold
+CopyButton.TextSize = 14
+CopyButton.Parent = VIPGui
+
+Instance.new("UICorner", CopyButton).CornerRadius = UDim.new(0, 7)
+
+local CloseVIP = Instance.new("TextButton")
+CloseVIP.Size = UDim2.new(0.45, -10, 0, 32)
+CloseVIP.Position = UDim2.new(0.55, 5, 0, 100)
+CloseVIP.BackgroundColor3 = Color3.fromRGB(120, 45, 45)
+CloseVIP.Text = "Close"
+CloseVIP.TextColor3 = Color3.new(1, 1, 1)
+CloseVIP.Font = Enum.Font.GothamBold
+CloseVIP.TextSize = 14
+CloseVIP.Parent = VIPGui
+
+Instance.new("UICorner", CloseVIP).CornerRadius = UDim.new(0, 7)
+
+local SendText = Instance.new("TextLabel")
+SendText.Size = UDim2.new(1, -20, 0, 25)
+SendText.Position = UDim2.new(0, 10, 1, -27)
+SendText.BackgroundTransparency = 1
+SendText.Text = "Send this code to my Discord!"
+SendText.TextColor3 = Color3.fromRGB(180, 180, 190)
+SendText.Font = Enum.Font.Gotham
+SendText.TextSize = 12
+SendText.Parent = VIPGui
+
+local function OpenVIP()
+    local RawData = Player.Name .. ":" .. tostring(Player.UserId)
+    VIPCode.Text = "Knor-" .. Base64Encode(RawData)
+    VIPGui.Visible = true
+end
+
+CopyButton.MouseButton1Click:Connect(function()
+    if setclipboard then
+        setclipboard(VIPCode.Text)
+        CopyButton.Text = "Copied!"
+    else
+        CopyButton.Text = "Clipboard unavailable"
+    end
+end)
+
+CloseVIP.MouseButton1Click:Connect(function()
+    VIPGui.Visible = false
+end)
+
+VIPTab:CreateSection("👑 VIP Shop")
+
+VIPTab:CreateButton({
+    Name = "👑 VIP [1000 Coin]",
+    Callback = function()
+        if VIPPurchased then
+            OpenVIP()
+            return
+        end
+
+        if Coins < VIPPrice then
+            warn("[KnorDev] Not enough Coins for VIP!")
+            return
+        end
+
+        Coins = Coins - VIPPrice
+        VIPPurchased = true
+        UpdateCoin()
+
+        OpenVIP()
+        print("[KnorDev] VIP purchased!")
     end
 })
 
